@@ -187,5 +187,20 @@
   }
   graph.push(node('end','end'));return graph;
  }
- root.FlowModel=Object.freeze({OPS,TASKS,MAX_NODES,MAX_STEPS,initial,sanitize,sanitizeDrafts,run,verify,label,fromVariables,fromOperations});
+ function fromRobot(commands){
+  const graph=[node('start','start',commands.length?'r0':'end')];
+  function sequence(items,prefix,exit){
+   for(const [i,c] of items.entries()){
+    const id=prefix+i,next=i+1<items.length?prefix+(i+1):exit;
+    if(c.type==='REPEAT'){
+     graph.push({id,op:'display',shape:'process',label:'vueltas ← 0',next:id+'test'},
+      {id:id+'test',op:'display',shape:'decision',label:'¿vueltas < '+c.count+'?',yes:c.body.length?id+'_0':id+'inc',no:next});
+     sequence(c.body,id+'_',id+'inc');
+     graph.push({id:id+'inc',op:'display',shape:'process',label:'vueltas ← vueltas + 1',next:id+'test'});
+    }else graph.push({id,op:'display',shape:'process',label:root.Program.format([c]),next});
+   }
+  }
+  sequence(commands,'r','end');graph.push(node('end','end'));return graph;
+ }
+ root.FlowModel=Object.freeze({OPS,TASKS,MAX_NODES,MAX_STEPS,initial,sanitize,sanitizeDrafts,run,verify,label,fromVariables,fromOperations,fromRobot});
 })(typeof window!=='undefined'?(window.Lumina=window.Lumina||{}):(globalThis.Lumina=globalThis.Lumina||{}));

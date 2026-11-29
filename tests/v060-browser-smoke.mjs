@@ -284,6 +284,20 @@ try{
  assert.equal(course.mastered,true,'Course graduation should unlock');
  assert.ok(course.results.every(r=>r.done&&r.good==='true'),'Every mission should pass in real DOM');
 
+ const written=await evalJs(`(()=>{
+  const el=id=>document.getElementById(id),station=el('written-station');
+  if(station.hidden)throw Error('Missing written mission after the eight lessons');
+  station.open=true;
+  for(const [key,value] of [['condition','carga < meta'],['whenTrue','meta-carga'],['whenFalse','0']]){
+   const input=el('written-'+key);input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  el('written-run').click();const earned=window.Lumina.game.save.writtenProofs.includes('python');
+  el('written-diagram').click();el('flow-step').click();el('flow-step').click();el('flow-step').click();
+  const traversed=!!document.querySelector('#flow-chart [data-flow-id=choose].flow-active');
+  el('flow-close').click();station.open=false;return {earned,traversed};
+ })()`);
+ assert.deepEqual(written,{earned:true,traversed:true},'Typed route earns the winch and traces its actual condition');
+
  const cape=await evalJs(`(()=>{
   const game=window.Lumina.game,r=game.renderer,original=r.poly,signs=[];
   r.poly=function(points,color){if(color==='#8d5c67'){const matrix=r.ctx.getTransform();signs.push(Math.sign(matrix.a*points[2][0]));}
@@ -620,6 +634,9 @@ try{
   const editor=g.editor;
   const cityEditor=editor.opened&&editor.id==='cityNix';
   for(const cmd of ['EAST','EAST','PULSE'])editor.append(cmd);
+  document.getElementById('program-diagram').click();
+  if(document.getElementById('flow-modal').hidden)throw Error('NIX diagram did not open');
+  document.getElementById('flow-step').click();document.getElementById('flow-close').click();
   const solved=window.Lumina.Program.run('cityNix',editor.blocks).success;
   editor.execute();
   return {gate,power,variable,nixGate,cityEditor,solved};

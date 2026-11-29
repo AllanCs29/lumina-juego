@@ -41,6 +41,9 @@ try{
   if(g.prologue.active)g.prologue.finish();
  });
  assert.equal(await page.locator('#island-chart').isVisible(),true);
+ mkdirSync('artifacts',{recursive:true});
+ await page.screenshot({path:'artifacts/lumina-webkit-archipielago.png',animations:'disabled'});
+ assert.equal(await page.locator('#sea-enter').isVisible(),true,'Mobile navigation actions are visible');
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(200);await page.keyboard.up('ArrowRight');
  await page.locator('#sea-pause').click();
  const sea=await page.evaluate(()=>window.Lumina.game.save.seaChart);
@@ -73,6 +76,7 @@ try{
  await page.locator('#flow-run').click();
  await page.locator('#flow-step').click();
  assert.equal(await page.locator('#flow-chart .flow-active').count(),1);
+ await page.screenshot({path:'artifacts/lumina-webkit-diagrama.png',animations:'disabled'});
  await page.locator('#flow-done').click();
  assert.equal(await page.evaluate(()=>window.Lumina.game.save.cityVariableSolved),true);
  assert.equal(await page.locator('#variable-modal').isVisible(),false);

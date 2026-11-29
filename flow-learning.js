@@ -249,6 +249,13 @@
   open({game,origin,graph:M.fromOperations(ops,model.OPS),report:{cases},title,goal:'Elige una entrada y sigue las flechas para ver cómo cambia tu programa.'});
  }
  root.FlowLearning={open,close,requestProof,previewWorld};
+ $('program-diagram').addEventListener('click',()=>{
+  const game=root.game,editor=game.editor;
+  if(!editor.opened||editor.tracing)return;
+  const result=root.Program.run(editor.id,editor.blocks,true);
+  const report={cases:[{trace:result.flowFrames||[],error:result.error}]};
+  open({game,origin:editor.el,graph:M.fromRobot(editor.blocks),report,title:'La ruta de NIX',goal:'Sigue tus órdenes. Cada paso muestra la casilla, la batería y los interruptores de NIX.'});
+ });
  // Keep the existing station and its physical bridge; the short proof follows practice.
  const actions=$('variable-modal').querySelector('.variable-actions'),access=document.createElement('div');access.className='flow-access';
  access.innerHTML='<button type="button" class="secondary" id="variable-diagram">◇ Ver diagrama</button><button type="button" class="primary" id="variable-checkpoint" hidden>✓ Checkpoint del diagrama</button>';
