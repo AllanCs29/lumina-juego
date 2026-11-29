@@ -48,7 +48,14 @@
   const cases=m.cases.map(input=>Model.runProgram(m.index,blocks,input));
   return {passed:cases.every(x=>x.valid&&x.correct),cases,error:cases.find(x=>!x.valid)?.error||''};
  }
- root.CoreWorld=Object.freeze({MISSIONS,safeScenes,goodCheckpoint,shouldChallenge,checkProgram});
+ function sanitizeDrafts(value){
+  const drafts={};
+  for(const [id,mission] of Object.entries(MISSIONS)){
+   if(Array.isArray(value?.[id]))drafts[id]=value[id].filter(op=>typeof op==='string'&&mission.palette.includes(op)).slice(0,14);
+  }
+  return drafts;
+ }
+ root.CoreWorld=Object.freeze({MISSIONS,safeScenes,goodCheckpoint,shouldChallenge,checkProgram,sanitizeDrafts});
  const style=document.createElement('style');
  style.textContent=`
  .world-code-panel{width:min(700px,96vw);max-height:min(94dvh,760px);overflow:auto;color:#f0f8ee;background:linear-gradient(155deg,#203c50,#0b2439);border:3px solid #95dcc8;border-radius:12px;box-shadow:7px 8px #081c2b;padding:14px 19px}
@@ -90,6 +97,7 @@
    <pre id="world-code-trace" class="world-code-trace" hidden></pre>
    <div class="world-code-actions">
     <button id="world-code-help" class="secondary" type="button">Pista</button>
+    <button id="world-code-diagram" class="secondary" type="button">◇ Ver diagrama</button>
     <button id="world-code-clear" class="secondary" type="button">Limpiar</button>
     <button id="world-code-run" class="primary" type="button">▶ Ejecutar</button>
     <button id="world-code-done" class="primary" type="button" hidden>✓ Continuar la aventura →</button>
@@ -99,6 +107,11 @@
  const el=id=>document.getElementById(id);
  let active=null,blocks=[],hints=0,game=null,from=null;
  const draft=()=>blocks.slice();
+ const storeDraft=()=>{
+  if(!game||!active)return false;
+  game.save.worldDrafts=game.save.worldDrafts||{};game.save.worldDrafts[active]=draft();return game.persist();
+ };
+ const edited=message=>{render();const ok=storeDraft();feedback(message+(ok===false?' No se pudo guardar en el dispositivo.':' · Borrador guardado.'));};
  const feedback=(message,correct=false)=>{const out=el('world-code-feedback');out.textContent=message;out.dataset.correct=String(correct);};
  const label=op=>root.LogicLabModel?.OPS?.[op]||({
   ENERGY:'LEER energía',NETWORK:'LEER red',NOT_ALARM:'LEER NO alarma',AND:'Y · combinar',OR:'O · combinar',
@@ -111,6 +124,7 @@
   }));
   el('world-code-list').replaceChildren(...blocks.map((op,i)=>{
    const row=document.createElement('div');row.setAttribute('role','listitem');
+   if(root.BlockDrag)row.append(root.BlockDrag.handle(i));
    const title=document.createElement('span');title.textContent=String(i+1).padStart(2,'0')+' · '+label(op);row.append(title);
    for(const [dir,sign,available] of [['up','↑',i>0],['down','↓',i<blocks.length-1],['remove','×',true]]){
     const b=document.createElement('button');b.type='button';b.dataset.edit=dir;b.dataset.index=String(i);b.textContent=sign;b.disabled=!available;b.setAttribute('aria-label',(dir==='remove'?'Eliminar':dir==='up'?'Subir':'Bajar')+' instrucción '+(i+1));row.append(b);
@@ -118,23 +132,30 @@
    return row;
   }));
   el('world-code-done').hidden=true;
+  el('world-code-trace').hidden=true;
  };
  const open=(g,scene)=>{
   if(!shouldChallenge(g.save,scene)||!MISSIONS[scene])return false;
-  active=scene;game=g;from=document.activeElement;blocks=[];hints=0;
+  g.recordWorldCheckpoint?.();
+  active=scene;game=g;from=document.activeElement;blocks=sanitizeDrafts(g.save.worldDrafts)[scene]||[];hints=0;
   g.locked=true;g.input.reset();modal.hidden=false;
   el('world-code-title').textContent=MISSIONS[scene].title;
   el('world-code-context').textContent=MISSIONS[scene].context;
   el('world-code-lesson').textContent=MISSIONS[scene].lesson;
-  el('world-code-trace').hidden=true;feedback('Construye una secuencia para comprobar entradas diferentes.');
-  render();modal.querySelector('.world-code-panel')?.focus();return true;
+  el('world-code-trace').hidden=true;feedback(blocks.length?'Recuperamos tu secuencia. Continúa desde donde la dejaste.':'Construye una secuencia para comprobar entradas diferentes.');
+  render();
+  el('world-code-help').textContent=(g.save.worldFailures?.[scene]||0)>=3?'¿Quieres una pista?':'Pista';
+  const resume=!!g.save.diagramDrafts?.[scene]&&checkProgram(scene,blocks).passed;
+  el('world-code-done').textContent=resume?'Continuar mi diagrama':'Ir al checkpoint del diagrama';
+  if(resume){el('world-code-done').hidden=false;feedback('Tu secuencia ya funciona. Puedes continuar el diagrama guardado.',true);}
+  modal.querySelector('.world-code-panel')?.focus();return true;
  };
  const close=()=>{
   if(modal.hidden)return;
   modal.hidden=true;active=null;game?.input.reset();if(game)game.locked=false;
   if(from?.isConnected)from.focus?.();
  };
- const complete=()=>{
+ const finishChallenge=()=>{
   const g=game,scene=active;if(!g||!scene)return;
   g.save.coreProofs=g.save.coreProofs||{};
   g.save.coreProofs[scene]=true;
@@ -152,10 +173,15 @@
    'NIX: «Eso significa que, si cambian los sensores mañana, la misma instrucción todavía podrá protegernos. El acceso al Archivo está listo».'
   ]);
  };
+ const complete=()=>{
+  if(!active||!game||!checkProgram(active,draft()).passed)return;
+  if(root.FlowLearning)root.FlowLearning.requestProof(active,game,modal,finishChallenge);
+  else finishChallenge();
+ };
  el('world-code-close').addEventListener('click',close);
  el('world-code-palette').addEventListener('click',event=>{
   const btn=event.target.closest('button[data-op]');if(!btn||!active||blocks.length>=14)return;
-  blocks.push(btn.dataset.op);render();feedback('Instrucción añadida. Puedes cambiar su orden antes de ejecutar.');
+  blocks.push(btn.dataset.op);edited('Instrucción añadida. Puedes cambiar su orden.');
  });
  el('world-code-list').addEventListener('click',event=>{
   const btn=event.target.closest('button[data-edit]');if(!btn||!active)return;
@@ -164,14 +190,23 @@
   if(action==='remove')blocks.splice(i,1);
   else if(action==='up'&&i>0)[blocks[i],blocks[i-1]]=[blocks[i-1],blocks[i]];
   else if(action==='down'&&i<blocks.length-1)[blocks[i],blocks[i+1]]=[blocks[i+1],blocks[i]];
-  render();feedback('Secuencia modificada. Ejecútala cuando estés listo.');
+  edited('Secuencia modificada. Ejecútala cuando estés listo.');
  });
+ el('world-code-diagram').addEventListener('click',()=>{if(active&&game)root.FlowLearning?.previewWorld(game,modal,draft(),MISSIONS[active].title,MISSIONS[active].index,MISSIONS[active].cases);});
+ root.BlockDrag?.attach({palette:el('world-code-palette'),list:el('world-code-list'),onDrop:({op,from,to})=>{
+  if(!active)return;
+  if(from===null){if(blocks.length>=14||!MISSIONS[active].palette.includes(op))return;blocks.splice(Math.max(0,Math.min(to,blocks.length)),0,op);}
+  else {if(from<0||from>=blocks.length)return;const [item]=blocks.splice(from,1);blocks.splice(Math.max(0,Math.min(to,blocks.length)),0,item);}
+  edited('Orden actualizado.');
+ }});
  el('world-code-help').addEventListener('click',()=>{if(!active)return;
   const suggestions=MISSIONS[active].hints;feedback('PISTA · '+suggestions[Math.min(hints++,suggestions.length-1)]);});
- el('world-code-clear').addEventListener('click',()=>{blocks=[];render();el('world-code-trace').hidden=true;feedback('Área de instrucciones vacía. Puedes empezar otra vez.');});
+ el('world-code-clear').addEventListener('click',()=>{blocks=[];edited('Área de instrucciones vacía. Puedes empezar otra vez.');});
  el('world-code-run').addEventListener('click',()=>{
   if(!active||!game)return;
   const report=checkProgram(active,draft());
+  if(!report.passed){game.save.worldFailures=game.save.worldFailures||{};game.save.worldFailures[active]=Math.min(99,(game.save.worldFailures[active]||0)+1);game.persist();}
+  el('world-code-help').textContent=(game.save.worldFailures?.[active]||0)>=3?'¿Quieres una pista?':'Pista';
   if(!report.cases.length){feedback('Añade instrucciones válidas para ejecutar.');return;}
   const m=MISSIONS[active];
   const trace=el('world-code-trace');trace.hidden=false;
@@ -180,7 +215,7 @@
    return 'CASO '+(i+1)+' · '+state+'\n'+(result.trace||[]).join('\n')+'\nRESULTADO '+String(result.value)+' · '+(result.correct?'✓':'✕')+(result.error?' · '+result.error:'');
   }).join('\n\n');
   if(report.passed){feedback('✓ Tu misma secuencia funcionó en todos los estados, incluso cuando cambiaron los datos.',true);
-   el('world-code-done').hidden=false;game.sfx('success');return;}
+   el('world-code-done').textContent='Ir al checkpoint del diagrama';el('world-code-done').hidden=false;game.sfx('success');return;}
   if(report.error){feedback('Prueba de ejecución: '+report.error);game.sfx('deny');return;}
   const failed=report.cases.findIndex(r=>!r.correct);
   feedback(failed>=2?'Tus primeros estados funcionan, pero cambian otros sensores. ¿La lógica sigue siendo correcta?':'La salida del caso '+(failed+1)+' no coincide. Lee el recorrido paso a paso.');game.sfx('deny');

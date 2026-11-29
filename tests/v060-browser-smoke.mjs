@@ -51,6 +51,27 @@ try{
   if(result.exceptionDetails)throw Error('JS exception: '+JSON.stringify(result.exceptionDetails));
   return result.result?.value;
  };
+ // Exercise the same visible fields and buttons used by a player.
+ const solveDiagram='('+function(id){
+  const el=id=>document.getElementById(id);
+  if(el('flow-modal').hidden)throw Error('Missing checkpoint '+id);
+  const g=window.Lumina.game;
+  if(id==='metro'&&g.save.metroRelays[1]||id==='archive'&&g.save.archiveNodes[2]||id==='variables'&&g.save.cityVariableSolved)throw Error('Reward arrived before '+id+' proof');
+  const fill=(input,value)=>{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
+  el('flow-run').click();if(!el('flow-done').hidden)throw Error('Incomplete diagram passed');
+  el('flow-tab-edit').click();
+  if(id==='variables')fill(document.querySelector('#flow-list [data-field=value]'),'4');
+  if(id==='metro'){
+   for(const [field,value] of [['value','AND'],['yes','on'],['no','off']])fill(document.querySelector('#flow-list [data-field='+field+']'),value);
+  }
+  if(id==='archive'){
+   for(const op of ['readSensors','initTotal','addSensor','addSensor','showTotal'])document.querySelector('#flow-palette [data-op='+op+']').click();
+   const inputs=document.querySelectorAll('#flow-list input');['0','0','1'].forEach((value,i)=>fill(inputs[i],value));
+  }
+  el('flow-run').click();if(el('flow-done').hidden)throw Error(el('flow-status').textContent);
+  el('flow-step').click();if(!document.querySelector('#flow-chart .flow-active'))throw Error('Missing trace highlight');
+  el('flow-done').click();
+ }.toString()+')';
  await send('Runtime.enable');await send('Page.enable');
  await send('Page.navigate',{url:'http://localhost:'+port+'/'});
  await until(async()=>await evalJs("document.documentElement.dataset.luminaReady==='true'"));
@@ -263,6 +284,20 @@ try{
  assert.equal(course.mastered,true,'Course graduation should unlock');
  assert.ok(course.results.every(r=>r.done&&r.good==='true'),'Every mission should pass in real DOM');
 
+ const written=await evalJs(`(()=>{
+  const el=id=>document.getElementById(id),station=el('written-station');
+  if(station.hidden)throw Error('Missing written mission after the eight lessons');
+  station.open=true;
+  for(const [key,value] of [['condition','carga < meta'],['whenTrue','meta-carga'],['whenFalse','0']]){
+   const input=el('written-'+key);input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  el('written-run').click();const earned=window.Lumina.game.save.writtenProofs.includes('python');
+  el('written-diagram').click();el('flow-step').click();el('flow-step').click();el('flow-step').click();
+  const traversed=!!document.querySelector('#flow-chart [data-flow-id=choose].flow-active');
+  el('flow-close').click();station.open=false;return {earned,traversed};
+ })()`);
+ assert.deepEqual(written,{earned:true,traversed:true},'Typed route earns the winch and traces its actual condition');
+
  const cape=await evalJs(`(()=>{
   const game=window.Lumina.game,r=game.renderer,original=r.poly,signs=[];
   r.poly=function(points,color){if(color==='#8d5c67'){const matrix=r.ctx.getTransform();signs.push(Math.sign(matrix.a*points[2][0]));}
@@ -380,13 +415,16 @@ try{
   g.el.menu.hidden=true;g.locked=false;g.transition=null;
   g.scene='metro';g.player.x=710;g.player.y=280;
   g.save.metroRelays=[true,false];g.save.coreProofs.metro=false;
+  g.save.worldDrafts={};g.save.diagramDrafts={};g.save.diagramProofs={};
   g.interactRegion();
   const opened=!document.getElementById('world-code-modal').hidden;
   const add=ops=>{for(const op of ops){
    const b=document.querySelector('#world-code-palette button[data-op="'+op+'"]');
    if(!b)throw Error('Missing code block '+op);b.click();
   }};
-  add(['ENERGY','NETWORK','OR','NOT_ALARM','AND','OUTPUT']);
+  add(['ENERGY','NETWORK']);document.getElementById('world-code-close').click();g.interactRegion();
+  if(document.querySelectorAll('#world-code-list [role=listitem]').length!==2)throw Error('Lost metro draft');
+  add(['OR','NOT_ALARM','AND','OUTPUT']);
   document.getElementById('world-code-run').click();
   const rejected=document.getElementById('world-code-feedback').dataset.correct!=='true'&&!g.save.metroRelays[1];
   document.getElementById('world-code-clear').click();
@@ -395,6 +433,7 @@ try{
   const accepted=document.getElementById('world-code-feedback').dataset.correct==='true';
   const beforeReward=!g.save.metroRelays[1];
   document.getElementById('world-code-done').click();
+  ${solveDiagram}('metro');
   const rewarded=g.save.metroRelays[1]&&g.save.coreProofs.metro&&document.getElementById('world-code-modal').hidden;
   g.scene='archive';g.player.x=765;g.player.y=280;g.locked=false;
   g.save.archiveNodes=[true,true,false];g.save.coreProofs.archive=false;
@@ -408,6 +447,7 @@ try{
   document.getElementById('world-code-run').click();
   const archiveAccepted=document.getElementById('world-code-feedback').dataset.correct==='true';
   document.getElementById('world-code-done').click();
+  ${solveDiagram}('archive');
   const archiveReward=g.save.archiveNodes[2]&&g.save.coreProofs.archive;
   for(let i=0;i<6&&!g.el.story.hidden;i++)g.nextDialogue();
   return {opened,rejected,accepted,beforeReward,rewarded,archiveOpened,wrongSensor,archiveAccepted,archiveReward};
@@ -571,6 +611,8 @@ try{
  const journeyCity=await evalJs(`(()=>{
   const g=window.Lumina.game;
   g.start(true);if(g.prologue.active)g.prologue.finish();
+  if(document.getElementById('island-chart').hidden)throw Error('Missing playable archipelago');
+  document.getElementById('sea-enter').click();
   g.el.menu.hidden=true;g.locked=false;
   g.player.x=606;g.player.y=280;g.interact();
   for(const [id,checked] of [['logic-power',true],['logic-network',true],['logic-alarm',false]]){
@@ -583,6 +625,7 @@ try{
   g.player.x=1505;g.player.y=280;g.interact();
   for(let n=0;n<2;n++)document.querySelector('#variable-modal .variable-palette button[data-operation=ADD2]').click();
   for(let n=0;n<2;n++)document.getElementById('variable-step').click();
+  document.getElementById('variable-checkpoint').click();${solveDiagram}('variables');
   const variable=g.save.cityVariableSolved;
   g.academy.closeVariable();
   g.player.x=2240;g.player.y=280;g.interact();
@@ -591,6 +634,9 @@ try{
   const editor=g.editor;
   const cityEditor=editor.opened&&editor.id==='cityNix';
   for(const cmd of ['EAST','EAST','PULSE'])editor.append(cmd);
+  document.getElementById('program-diagram').click();
+  if(document.getElementById('flow-modal').hidden)throw Error('NIX diagram did not open');
+  document.getElementById('flow-step').click();document.getElementById('flow-close').click();
   const solved=window.Lumina.Program.run('cityNix',editor.blocks).success;
   editor.execute();
   return {gate,power,variable,nixGate,cityEditor,solved};
@@ -628,6 +674,7 @@ try{
   document.getElementById('world-code-run').click();
   const safety=document.getElementById('world-code-feedback').dataset.correct==='true';
   document.getElementById('world-code-done').click();
+  ${solveDiagram}('metro');
   activate(934);g.updateTransition(2);talk();
   const entered=g.scene==='archive';
   activate(275);talk();activate(520);talk();
@@ -637,7 +684,7 @@ try{
   add(['SET0','SENSOR0','SENSOR1','OUTPUT']);
   document.getElementById('world-code-run').click();
   const arrays=document.getElementById('world-code-feedback').dataset.correct==='true';
-  document.getElementById('world-code-done').click();talk();
+  document.getElementById('world-code-done').click();${solveDiagram}('archive');talk();
   activate(925);const guardian=g.guardian.active;
   const pads=[425,330,425];
   for(const x of pads){g.player.x=x;g.player.y=280;g.guardian.action();}

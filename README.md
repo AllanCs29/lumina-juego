@@ -6,9 +6,13 @@ Una aventura de plataformas y exploración donde Iris y NIX reactivan máquinas,
 
 ## El juego
 
+Después del prólogo, navega por el archipiélago en vista cenital con el timón, las flechas o el selector de puertos. Desembarca en Aurora para comenzar las misiones laterales. Puedes volver a la carta desde el menú y visitar las costas descubiertas en la historia.
+
 Recorre escenarios invernales, encuentra memorias, resuelve puzles, supera obstáculos y activa mecanismos mediante secuencias de instrucciones, variables, condiciones y ciclos. El viaje concluye en el Faro del Silencio, donde debes verificar qué señales pueden transmitirse sin peligro. La programación se introduce gradualmente, empezando por lógica y pseudocódigo.
 
-Incluye checkpoints, guardado local, práctica de programación con bloques, opciones de accesibilidad y controles para teclado o pantalla táctil.
+Incluye checkpoints, guardado local, práctica de programación con bloques, opciones de accesibilidad y controles para teclado o pantalla táctil. Los bloques se pueden arrastrar o reordenar con botones; la estación de datos permite escribir los valores de los cálculos.
+
+Los diagramas permiten seguir las rutas de NIX, los bucles y las instrucciones de las máquinas paso a paso. También se practican en tres checkpoints: completar un cálculo, corregir una decisión y construir un algoritmo para datos nuevos. Las secuencias y los diagramas incompletos se conservan al cerrar las consolas. Puedes elegir Python, Java o C++ desde el inicio; las primeras lecciones siguen usando lógica y pseudocódigo, y el código equivalente se desbloquea después. JavaScript continúa disponible como ruta adicional. Tras las ocho misiones del laboratorio, el torno de rescate te pide escribir la condición y los dos retornos de tu primera función. Puedes seguir tu propia solución en un diagrama y probarla con seis cargas.
 
 ## Controles
 
