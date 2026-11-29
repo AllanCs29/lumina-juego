@@ -2,6 +2,7 @@ name: Lúmina · navegador real
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 jobs:
   chromium-e2e:

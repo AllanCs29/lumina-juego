@@ -27,6 +27,13 @@ jobs:
           node tests/v094-physics-playtest.mjs
           node tests/v094-guidance-smoke.mjs
           node tests/v095-controller-smoke.mjs
+          node tests/v0100-learning-smoke.mjs
+          node --check island-map.js
+          node --check written-logic.js
+          node --check written-station.js
+          node --check flow-model.js
+          node --check flow-learning.js
+          node --check block-drag.js
           node --check controller-system.js
           node --check guided-help.js
           node --check physics-engine.js

@@ -9,7 +9,7 @@
 
 
 <meta name="description" content="Lúmina: Distrito Aurora. Exploración urbana nocturna con Iris, programación y puzles interactivos."/>
-<title>Lúmina — Juega para aprender | v0.9.5</title>
+<title>Lúmina — Juega para aprender | v0.10.0</title>
 <link rel="manifest" href="./manifest.webmanifest"/>
 <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="./icon.svg"/>
@@ -723,7 +723,7 @@ body.reduce-motion .menu-beam{opacity:.55}
 </head>
 <body>
 <div class="shell">
- <header class="site-header"><div class="brand"><span class="brand-mark">✦</span><span><strong>LÚMINA</strong><small>DISTRITO AURORA · ALFA 0.9.5</small></span></div>
+ <header class="site-header"><div class="brand"><span class="brand-mark">✦</span><span><strong>LÚMINA</strong><small>DISTRITO AURORA · ALFA 0.10.0</small></span></div>
  </header>
  <main class="game-layout"><div class="game-column">
   <div class="screen"><canvas id="game" width="480" height="270" aria-label="Mundo de Lúmina: Iris recorre Distrito Aurora y resuelve puertas mediante lógica"></canvas><div class="prompt" id="prompt" hidden></div><div class="toast" id="toast" role="status" hidden></div>
@@ -761,7 +761,7 @@ body.reduce-motion .menu-beam{opacity:.55}
    <summary>⌘ Ver las instrucciones en un lenguaje real</summary>
    <label for="lab-language-select">¿Qué lenguaje quieres aprender después?</label>
    <select id="lab-language-select">
-    <option value="pseudo">Pseudocódigo</option><option value="python">Python</option><option value="cpp">C++</option><option value="javascript">JavaScript</option>
+    <option value="pseudo">Pseudocódigo</option><option value="python">Python</option><option value="java">Java</option><option value="cpp">C++</option><option value="javascript">JavaScript</option>
    </select>
    <p>Traducción explicativa de tu programa. No se ejecuta el código de este panel.</p>
    <pre id="lab-code-preview" class="lab-code" aria-label="Código en el lenguaje elegido"></pre>
@@ -807,7 +807,7 @@ body.reduce-motion .menu-beam{opacity:.55}
   <div class="menu-hero">
    <p class="menu-eyebrow">UNA HISTORIA ESCRITA EN SEÑALES</p>
    <h1 id="menu-title">LÚMINA</h1>
-   <p class="menu-subtitle">SEÑALES DEL NORTE <span>· ALFA 0.9.5</span></p>
+   <p class="menu-subtitle">SEÑALES DEL NORTE <span>· ALFA 0.10.0</span></p>
    <div class="menu-art city-menu-art" aria-hidden="true">
     <span class="menu-moon"></span><span class="menu-skyline far"></span><span class="menu-skyline near"></span>
     <span class="menu-beam"></span><span class="menu-train"></span><span class="menu-iris">✦</span>
@@ -817,6 +817,7 @@ body.reduce-motion .menu-beam{opacity:.55}
   </div>
   <div class="menu-controls">
    <p class="menu-controls-kicker">TU AVENTURA</p>
+   <div id="learning-route" class="learning-route"><label for="learning-route-select">Después de la lógica, quiero aprender</label><select id="learning-route-select"><option value="pseudo">Elegir más adelante</option><option value="python">Python</option><option value="java">Java</option><option value="cpp">C++</option><option value="javascript">JavaScript</option></select><small>Empezamos desde cero con lógica y pseudocódigo.</small></div>
    <button id="start" class="primary menu-primary" type="button"><span id="resume-text">Continuar</span><span aria-hidden="true">▶</span></button>
    <button id="training-open" class="secondary menu-quick-help" type="button">⌨ Aprender controles</button>
    <details id="menu-more" class="menu-more">
@@ -931,7 +932,7 @@ FIN</pre><p>Los interruptores son una <b>simulación de valores</b> que el progr
   <p class="variable-goal" id="variable-teacher"><strong>🧠 NIX explica:</strong> «carga» es una cajita que guarda un número. Cada bloque modifica su contenido. Pulsa <b>Ejecutar un paso</b> para ver qué cambia en esa cajita. Primero usamos pseudocódigo, no un lenguaje concreto.</p>
   
   <div class="variable-workspace"><div class="variable-monitor"><small>MEMORIA DEL PROGRAMA</small><div class="variable-meter"><span>carga</span><strong id="variable-value">1</strong><span>/ 5</span></div><div class="variable-gauge"><i id="variable-fill"></i></div><small id="variable-stage">Inicial: carga = 1</small><div class="variable-status" id="variable-status">Añade una instrucción para comenzar.</div></div>
-  <div class="variable-code"><div class="variable-code-header"><b>Tu programa</b><span id="variable-count">0/5 instrucciones</span></div><div id="variable-blocks" class="variable-blocks"></div><div class="variable-palette"><button type="button" data-operation="ADD1">+1</button><button type="button" data-operation="ADD2">+2</button><button type="button" data-operation="SUB1">−1</button><button type="button" data-operation="DOUBLE">×2</button></div></div></div>
+  <div class="variable-code"><div class="variable-code-header"><b>Tu programa</b><span id="variable-count">0/5 instrucciones</span></div><div id="variable-blocks" class="variable-blocks"></div><div class="variable-palette"><button type="button" data-operation="ADD">+ número</button><button type="button" data-operation="SUB">− número</button><button type="button" data-operation="MUL">× número</button><details class="variable-shortcuts"><summary>Atajos</summary><button type="button" data-operation="ADD1">+1</button><button type="button" data-operation="ADD2">+2</button><button type="button" data-operation="SUB1">−1</button><button type="button" data-operation="DOUBLE">×2</button></details></div></div></div>
   <details class="variable-output-wrap"><summary>📖 ¿Cómo funciona? Ver el pseudocódigo explicado</summary>
    <p>Una receta para la máquina: INICIO indica dónde empieza; ← guarda un valor en la cajita; SI toma una decisión; FIN termina la receta.</p>
    <pre class="variable-output" id="variable-output">INICIO
@@ -941,7 +942,7 @@ FIN</pre><p>Los interruptores son una <b>simulación de valores</b> que el progr
     ABRIR puente
   FIN SI
 FIN</pre>
-   <p><strong>¿Dónde aparecen Python y C++?</strong> Después de aprender estos conceptos y las primeras prácticas con bloques, podrás elegir un lenguaje desde el Laboratorio de NIX.</p>
+   <p><strong>¿Dónde aparecen Python, Java y C++?</strong> Después de aprender estos conceptos y las primeras prácticas con bloques, podrás elegir un lenguaje desde el Laboratorio de NIX.</p>
   </details>
   <div class="variable-actions"><button id="variable-lesson" type="button" class="secondary">ⓘ Aprender</button><button id="variable-reset" class="secondary" type="button">↺ Limpiar</button><button id="variable-step" class="secondary" type="button">▸ Ejecutar un paso</button><button id="variable-run" class="primary" type="button">▶ Ejecutar todo</button></div>
  </section></div>
@@ -1026,18 +1027,25 @@ FIN</pre>
    The relay accepts exactly 5 units. No string eval or generated JS. */
 (function(root){'use strict';
 const OPERATIONS=Object.freeze({ADD1:{label:'carga = carga + 1',hint:'+1'},ADD2:{label:'carga = carga + 2',hint:'+2'},SUB1:{label:'carga = carga - 1',hint:'−1'},DOUBLE:{label:'carga = carga * 2',hint:'×2'}});
-function valid(program){return Array.isArray(program)&&program.length<=5&&program.every(k=>Object.prototype.hasOwnProperty.call(OPERATIONS,k))}
+function valid(program){return Array.isArray(program)&&program.length<=5&&program.every(k=>typeof k==='string'?Object.hasOwn(OPERATIONS,k):!!k&&typeof k==='object'&&!Array.isArray(k)&&['ADD','SUB','MUL'].includes(k.type)&&typeof k.value==='string'&&k.value.length<=16)}
+function describe(op){return typeof op==='string'?OPERATIONS[op]?.label||'Instrucción desconocida':'carga = carga '+({ADD:'+',SUB:'−',MUL:'×'}[op.type]||'?')+' '+(op.value||'…')}
+function cleanProgram(program){return valid(program)?program.map(op=>typeof op==='string'?op:{type:op.type,value:op.value}):[]}
 function evaluate(program){if(!valid(program))return {ok:false,error:'El programa contiene instrucciones desconocidas o demasiados bloques.',steps:[],value:1};
  let value=1;const steps=[{index:0,command:'INICIO',before:1,after:1,expression:'carga = 1'}];
  for(const [i,k] of program.entries()){
-  const before=value;value=k==='ADD1'?value+1:k==='ADD2'?value+2:k==='SUB1'?value-1:value*2;
-  steps.push({index:i+1,command:k,before,after:value,expression:OPERATIONS[k].label});
+  const before=value;
+  if(typeof k==='object'){
+   if(!/^[-+]?\d+$/.test(k.value.trim()))return {ok:false,error:'Escribe un número entero en el bloque '+(i+1)+'.',steps,value};
+   const n=Number(k.value);if(!Number.isSafeInteger(n)||Math.abs(n)>99)return {ok:false,error:'Usa un entero entre −99 y 99 en el cálculo.',steps,value};
+   value=k.type==='ADD'?value+n:k.type==='SUB'?value-n:value*n;
+  }else value=k==='ADD1'?value+1:k==='ADD2'?value+2:k==='SUB1'?value-1:value*2;
+  steps.push({index:i+1,command:k,before,after:value,expression:describe(k)});
   if(value<0||value>9)return {ok:false,error:`El circuito se protege: la carga llegó a ${value}. El rango seguro es 0–9.`,steps,value,overload:true};
  }
  const ok=value===5&&program.length>0;
  return {ok,error:ok?'¡Carga exacta! if (carga === 5) activa el puente.':value<5?`Faltan ${5-value} unidades. Prueba otra secuencia.`:`Sobran ${value-5} unidades. Prueba una secuencia más precisa.`,steps,value};
 }
-root.CityVariables={OPERATIONS,valid,evaluate};
+root.CityVariables={OPERATIONS,valid,evaluate,describe,cleanProgram};
 })(typeof window!=='undefined'?(window.Lumina=window.Lumina||{}):(globalThis.Lumina=globalThis.Lumina||{}));
 
 </script><script>
@@ -1153,7 +1161,7 @@ root.StoryProgress={TOPICS,discovered,canRead,discover,nextRegion};
 (function(root){
   'use strict';
   const KEY='lumina-ecos-hielo-independent-v1';
-  const fresh=()=>({version:1,scene:'district',spawn:{x:82,y:280},robot:false,bridgeCheckpoint:false,bridgeMiniCheckpoint:false,beacon:false,completed:false,gateBroken:false,shards:[],orbs:[],energy:0,assist:false,failures:{nix:0,beacon:0,cityNix:0},drafts:{},cityGate:false,cityPowered:false,cityDay:false,cityPuzzle:{power:false,network:false,alarm:true},cityIntroSeen:false,cinematicSeenV043:false,cityLessons:[],cityDiscovered:[],metroRelays:[false,false],roofAntennas:[false,false],archiveNodes:[false,false,false],archiveVisited:false,metroVisited:false,roofsVisited:false,cityProgram:[],cityVariableSolved:false,cityNixAwake:false,cityCompleted:false,cityFragments:[],controlsOffered:false,controlsLearned:false,guardianDefeated:false,guardianCheckpoint:0,labCompleted:[],labDrafts:{},labMastered:false,labEpilogueSeen:false,labDiscovered:false,refugePowered:false,learningLanguage:'pseudo',storyBeats:{},signalBalanced:false,coreProofs:{metro:false,archive:false},checkpoints:{},started:false});
+  const fresh=()=>({version:1,scene:'district',spawn:{x:82,y:280},robot:false,bridgeCheckpoint:false,bridgeMiniCheckpoint:false,beacon:false,completed:false,gateBroken:false,shards:[],orbs:[],energy:0,assist:false,failures:{nix:0,beacon:0,cityNix:0},drafts:{},cityGate:false,cityPowered:false,cityDay:false,cityPuzzle:{power:false,network:false,alarm:true},cityIntroSeen:false,cinematicSeenV043:false,cityLessons:[],cityDiscovered:[],metroRelays:[false,false],roofAntennas:[false,false],archiveNodes:[false,false,false],archiveVisited:false,metroVisited:false,roofsVisited:false,cityProgram:[],cityVariableSolved:false,cityNixAwake:false,cityCompleted:false,cityFragments:[],controlsOffered:false,controlsLearned:false,guardianDefeated:false,guardianCheckpoint:0,labCompleted:[],labDrafts:{},labMastered:false,labEpilogueSeen:false,labDiscovered:false,refugePowered:false,learningLanguage:'pseudo',seaChart:{active:false,x:81,y:169,visited:[]},writtenDrafts:{},writtenProofs:[],worldDrafts:{},worldFailures:{},diagramDrafts:{},diagramProofs:{},storyBeats:{},signalBalanced:false,coreProofs:{metro:false,archive:false},checkpoints:{},started:false});
   function sanitizeLabDrafts(value){
    const drafts={},ops=['SET0','SET2','SET3','READ_CHARGE','ADD2','ADD3','MUL2','REPEAT3_ADD2','SENSOR0','SENSOR1','SENSOR2','ENERGY','NETWORK','NOT_ALARM','AND','OR','TEST4','TEST5','OUTPUT'];
    if(!value||typeof value!=='object'||Array.isArray(value))return drafts;
@@ -1180,7 +1188,7 @@ root.StoryProgress={TOPICS,discovered,canRead,discover,nextRegion};
     if(data.orbs===undefined){if(data.robot||data.scene==='bridge'||data.scene==='tower'){existing.push('move','code')}if(data.bridgeCheckpoint||data.bridgeMiniCheckpoint||data.gateBroken)existing.push('jump');if(data.gateBroken)existing.push('dash');}
     return {...f,orbs:[...new Set(existing)],energy:Math.max(0,Math.min(100,Number(data.energy) || (data.gateBroken?0:0))),drafts,scene:['district','metro','rooftops','archive','harbor','workshop','bridge','tower','ending'].includes(data.scene)?data.scene:f.scene,
        spawn:data.spawn&&Number.isFinite(data.spawn.x)&&Number.isFinite(data.spawn.y)?{x:data.spawn.x,y:data.spawn.y}:f.spawn,
-       cityGate:!!data.cityGate,cityPowered:!!data.cityPowered,cityDay:!!data.cityDay,cityIntroSeen:!!data.cityIntroSeen,cinematicSeenV043:!!data.cinematicSeenV043,cityDiscovered:Array.isArray(data.cityDiscovered)?data.cityDiscovered.filter(t=>['intro','logic','variables','nix','data'].includes(t)):[],metroRelays:[!!data.metroRelays?.[0],!!data.metroRelays?.[1]],roofAntennas:[!!data.roofAntennas?.[0],!!data.roofAntennas?.[1]],archiveNodes:[!!data.archiveNodes?.[0],!!data.archiveNodes?.[1],!!data.archiveNodes?.[2]],archiveVisited:!!data.archiveVisited,metroVisited:!!data.metroVisited,roofsVisited:!!data.roofsVisited,cityLessons:Array.isArray(data.cityLessons)?data.cityLessons.filter(x=>['intro','logic','variables','nix','data'].includes(x)):[],cityProgram:root.CityVariables?.valid(data.cityProgram)?data.cityProgram.slice():[],cityVariableSolved:!!data.cityVariableSolved,cityNixAwake:!!data.cityNixAwake,cityCompleted:!!data.cityCompleted,cityFragments:Array.isArray(data.cityFragments)?[...new Set(data.cityFragments.filter(x=>Number.isInteger(x)&&x>=0&&x<3))]:[],cityPuzzle:{power:!!data.cityPuzzle?.power,network:!!data.cityPuzzle?.network,alarm:data.cityPuzzle?.alarm!==false},robot:!!data.robot,bridgeCheckpoint:!!data.bridgeCheckpoint,bridgeMiniCheckpoint:!!data.bridgeMiniCheckpoint,beacon:!!data.beacon,completed:!!data.completed,gateBroken:!!data.gateBroken,shards:Array.isArray(data.shards)?data.shards.filter(n=>Number.isInteger(n)&&n>=0&&n<3).slice(0,3):[],
+       cityGate:!!data.cityGate,cityPowered:!!data.cityPowered,cityDay:!!data.cityDay,cityIntroSeen:!!data.cityIntroSeen,cinematicSeenV043:!!data.cinematicSeenV043,cityDiscovered:Array.isArray(data.cityDiscovered)?data.cityDiscovered.filter(t=>['intro','logic','variables','nix','data'].includes(t)):[],metroRelays:[!!data.metroRelays?.[0],!!data.metroRelays?.[1]],roofAntennas:[!!data.roofAntennas?.[0],!!data.roofAntennas?.[1]],archiveNodes:[!!data.archiveNodes?.[0],!!data.archiveNodes?.[1],!!data.archiveNodes?.[2]],archiveVisited:!!data.archiveVisited,metroVisited:!!data.metroVisited,roofsVisited:!!data.roofsVisited,cityLessons:Array.isArray(data.cityLessons)?data.cityLessons.filter(x=>['intro','logic','variables','nix','data'].includes(x)):[],cityProgram:root.CityVariables?.cleanProgram(data.cityProgram)||[],cityVariableSolved:!!data.cityVariableSolved,cityNixAwake:!!data.cityNixAwake,cityCompleted:!!data.cityCompleted,cityFragments:Array.isArray(data.cityFragments)?[...new Set(data.cityFragments.filter(x=>Number.isInteger(x)&&x>=0&&x<3))]:[],cityPuzzle:{power:!!data.cityPuzzle?.power,network:!!data.cityPuzzle?.network,alarm:data.cityPuzzle?.alarm!==false},robot:!!data.robot,bridgeCheckpoint:!!data.bridgeCheckpoint,bridgeMiniCheckpoint:!!data.bridgeMiniCheckpoint,beacon:!!data.beacon,completed:!!data.completed,gateBroken:!!data.gateBroken,shards:Array.isArray(data.shards)?data.shards.filter(n=>Number.isInteger(n)&&n>=0&&n<3).slice(0,3):[],
        controlsOffered:!!data.controlsOffered,controlsLearned:!!data.controlsLearned,guardianDefeated:!!data.guardianDefeated,
        guardianCheckpoint:data.guardianCheckpoint===undefined&&data.guardianDefeated?3:Math.max(0,Math.min(3,Math.floor(Number(data.guardianCheckpoint)||0))),
        labCompleted:Array.isArray(data.labCompleted)?[...new Set(data.labCompleted.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:[],
@@ -1190,10 +1198,17 @@ root.StoryProgress={TOPICS,discovered,canRead,discover,nextRegion};
         refugePowered:!!data.refugePowered,
          // Previous v0.6 users who completed lessons keep their existing access.
          labDiscovered:!!data.labDiscovered||(Array.isArray(data.labCompleted)&&data.labCompleted.length>0),
-         learningLanguage:['pseudo','python','cpp','javascript'].includes(data.learningLanguage)?data.learningLanguage:'pseudo',
+         learningLanguage:['pseudo','python','java','cpp','javascript'].includes(data.learningLanguage)?data.learningLanguage:'pseudo',
          signalBalanced:!!data.signalBalanced||!!data.completed&&!!data.beacon,
          coreProofs:{metro:!!data.coreProofs?.metro||!!data.metroRelays?.[1],archive:!!data.coreProofs?.archive||!!data.archiveNodes?.[2]},
          checkpoints:checkpoints(data.checkpoints),
+         worldDrafts:root.CoreWorld?.sanitizeDrafts(data.worldDrafts)||{},
+         worldFailures:Object.fromEntries(['metro','archive'].map(k=>[k,Math.max(0,Math.min(99,Math.floor(Number(data.worldFailures?.[k])||0)))])),
+         seaChart:root.IslandAtlas?.clean(data.seaChart)||fresh().seaChart,
+         writtenDrafts:root.WrittenLogic?.cleanDrafts(data.writtenDrafts)||{},
+         writtenProofs:(root.WrittenLogic?.LANGUAGES||[]).filter(lang=>Array.isArray(data.writtenProofs)&&data.writtenProofs.includes(lang)),
+         diagramDrafts:root.FlowModel?.sanitizeDrafts(data.diagramDrafts)||{},
+         diagramProofs:Object.fromEntries(['variables','metro','archive'].map(k=>[k,data.diagramProofs?.[k]===true])),
          storyBeats:Object.fromEntries(Object.keys(root.Narrative?.BEATS||{}).filter(k=>data.storyBeats?.[k]===true).map(k=>[k,true])),
        assist:!!data.assist,started:!!data.started,
        failures:{nix:Math.max(0,Math.min(100,Number(data.failures?.nix)||0)),beacon:Math.max(0,Math.min(100,Number(data.failures?.beacon)||0)),cityNix:Math.max(0,Math.min(100,Number(data.failures?.cityNix)||0))}};
@@ -2875,22 +2890,22 @@ root.Editor=Editor;
 const LESSONS={
  data:[
   {title:'¿Qué son los datos?',icon:'🗃️',heading:'Cada memoria guarda una pista',text:'Un dato es una pista. Recupera tres memorias para descifrar la señal.',code:'registro1 = "Aurora da energía al tren"\nregistro2 = "NIX protegía el faro"'},
-  {title:'De los datos a la información',icon:'🔍',heading:'Un programa conecta las pistas',text:'Tres pistas juntas revelan un mensaje. Eso también hace un programa.',code:'leer(registros)\nsi (recuperados === 3) {\n  mostrarHistoria();\n}'}
+  {title:'De los datos a la información',icon:'🔍',heading:'Un programa conecta las pistas',text:'Tres pistas juntas revelan un mensaje. Eso también hace un programa.',code:'LEER registros\nSI recuperados = 3 ENTONCES\n  MOSTRAR historia\nFIN SI'}
  ],
  intro:[
   {title:'¿Por qué estamos aquí?',icon:'🌃',heading:'Una ciudad que perdió su energía',text:'Iris llegó por una señal. La ciudad está apagada.',code:'problema: puerta cerrada\nobjetivo: restaurar la red'},
-  {title:'Una instrucción cambia algo',icon:'⌨️',heading:'Programar es dar pasos claros',text:'Programar es decirle a una máquina qué hacer, paso a paso.',code:'leer_sensores()\nsi (hay_energia) encender_luz()'},
+  {title:'Una instrucción cambia algo',icon:'⌨️',heading:'Programar es dar pasos claros',text:'Programar es decirle a una máquina qué hacer, paso a paso.',code:'LEER sensor de energía\nSI hay energía ENTONCES\n  ENCENDER luz\nFIN SI'},
   {title:'Mira el efecto en el mundo',icon:'🚪',heading:'Tu código tiene consecuencias',text:'Prueba un sensor: tu decisión abre una puerta real.',code:'sensores → decisión → puerta\nvariable → instrucciones → puente'}
  ],
  logic:[
   {title:'Una variable es una caja',icon:'📦',heading:'Dentro guarda un valor',text:'Un sensor responde VERDADERO o FALSO. Es un booleano.',code:'energia = falso\nred = falso\nalarma = verdadero'},
-  {title:'Y, NO y SI',icon:'🔐',heading:'El programa decide',text:'Y exige todo; NO invierte; SI decide si abrir.',code:'si (energia Y red Y NO alarma) {\n  abrirPuerta()\n}'},
+  {title:'Y, NO y SI',icon:'🔐',heading:'El programa decide',text:'Y exige todo; NO invierte; SI decide si abrir.',code:'SI energía Y red Y NO alarma ENTONCES\n  ABRIR puerta\nFIN SI'},
   {title:'Experimento de sensores',icon:'🧪',heading:'Prueba antes de abrir',text:'Cambia los sensores, pulsa Probar y mira la puerta.',code:'sensor → verdadero/falso\nSI condición → abrir / mantener'}
  ],
  variables:[
-  {title:'Una variable numérica',icon:'🔋',heading:'carga empieza valiendo 1',text:'carga es una cajita con un número: empieza en 1.',code:'let carga = 1;\n// carga guarda el número 1'},
-  {title:'Asignación: guardar un valor nuevo',icon:'➕',heading:'El signo = no pregunta, asigna',text:'carga = carga + 2 cambia la cajita de 1 a 3.',code:'carga = 1\ncarga = carga + 2 // ahora 3'},
-  {title:'Ejecuta paso a paso',icon:'▶️',heading:'Tú construyes la secuencia',text:'Haz que carga termine en 5. El puente se desplegará.',code:'let carga = 1;\ncarga = carga + 2;\ncarga = carga + 2;\nsi (carga === 5) abrirPuente();'}
+  {title:'Una variable numérica',icon:'🔋',heading:'carga empieza valiendo 1',text:'carga es una cajita con un número: empieza en 1.',code:'DECLARAR carga: Integer\ncarga ← 1\nMOSTRAR carga'},
+  {title:'Asignación: guardar un valor nuevo',icon:'➕',heading:'Asignar reemplaza el dato anterior',text:'carga ← carga + 2 lee el 1, suma 2 y guarda 3. Integer significa número entero.',code:'carga ← 1\ncarga ← carga + 2\nMOSTRAR carga → 3'},
+  {title:'Ejecuta paso a paso',icon:'▶️',heading:'Tú construyes la secuencia',text:'Primero predice qué ocurrirá. Después ejecuta un paso y compara. Tu reto es pasar de 1 a 5.',code:'OTRO EJEMPLO\ncarga ← 2\ncarga ← carga × 3\nMOSTRAR carga → 6'}
  ],
  nix:[
   {title:'NIX está desconectado',icon:'🤖',heading:'Las órdenes tienen un orden',text:'Una secuencia es una lista de órdenes en orden.',code:'moverDerecha()\nmoverDerecha()\nactivar()'},
@@ -2911,7 +2926,7 @@ class Academy{
   id('variable-run')?.addEventListener('click',()=>this.runVariable());
   id('variable-blocks')?.addEventListener('click',e=>{const button=e.target.closest('button[data-index]');if(!button||this.running)return;const i=Number(button.dataset.index),action=button.dataset.action,p=game.save.cityProgram;if(!Number.isInteger(i)||i<0||i>=p.length)return;
    if(action==='remove')p.splice(i,1);if(action==='up'&&i){[p[i-1],p[i]]=[p[i],p[i-1]]}if(action==='down'&&i<p.length-1){[p[i+1],p[i]]=[p[i],p[i+1]]}this.stepIndex=0;game.persist();this.renderVariable()});
-  id('variable-modal')?.querySelector('.variable-palette')?.addEventListener('click',e=>{const button=e.target.closest('button[data-operation]');if(!button||this.running)return;const p=game.save.cityProgram;if(p.length>=5)return;const op=button.dataset.operation;if(!root.CityVariables.OPERATIONS[op])return;p.push(op);this.stepIndex=0;game.persist();this.renderVariable()});
+  id('variable-modal')?.querySelector('.variable-palette')?.addEventListener('click',e=>{const button=e.target.closest('button[data-operation]');if(!button||this.running)return;const p=game.save.cityProgram;if(p.length>=5)return;const op=button.dataset.operation;if(!root.CityVariables.OPERATIONS[op]&&!['ADD','SUB','MUL'].includes(op))return;p.push(['ADD','SUB','MUL'].includes(op)?{type:op,value:''}:op);this.stepIndex=0;game.persist();this.renderVariable()});
   id('city-end-close')?.addEventListener('click',()=>{id('city-ending').hidden=true;game.locked=false;game.input.reset();game.startTransition('metro','DESCENDIENDO A ESTACIÓN UMBRAL',92);});
  }
  switchTopic(id){if(!LESSONS[id]||!root.StoryProgress.canRead(this.game.save,id))return;this.topic=id;this.slide=0;this.renderLesson();}
@@ -2929,17 +2944,33 @@ class Academy{
   el('variable-value').textContent=step.after;el('variable-fill').style.width=Math.max(0,Math.min(100,step.after/5*100))+'%';el('variable-fill').classList.toggle('overload',step.after>5);
   el('variable-stage').textContent=this.stepIndex===0?'Inicio · carga = 1':`Paso ${this.stepIndex}: ${step.expression} → ${step.after}`;
   el('variable-count').textContent=program.length+'/5 instrucciones';
-  el('variable-blocks').innerHTML=program.length?program.map((op,i)=>`<div class="variable-block ${this.stepIndex===i+1?'current':''}"><span>${i+1}.</span><code>${root.CityVariables.OPERATIONS[op].label}</code><div><button data-index="${i}" data-action="up" aria-label="Subir instrucción" ${i===0?'disabled':''}>↑</button><button data-index="${i}" data-action="down" aria-label="Bajar instrucción" ${i===program.length-1?'disabled':''}>↓</button><button data-index="${i}" data-action="remove" aria-label="Eliminar instrucción">×</button></div></div>`).join(''):'<div class="variable-empty">Elige una operación: +1, +2, −1 o ×2</div>';
+  el('variable-blocks').replaceChildren(...program.map((op,i)=>{
+   const row=document.createElement('div');row.className='variable-block '+(this.stepIndex===i+1?'current':'');
+   if(root.BlockDrag)row.append(root.BlockDrag.handle(i));
+   const label=document.createElement('code');label.textContent=root.CityVariables.describe(op);row.append(label);
+   if(typeof op==='object'){
+    const field=document.createElement('input');field.type='text';field.inputMode='numeric';field.maxLength=12;field.dataset.valueIndex=String(i);field.value=op.value;
+    field.placeholder='Valor';field.setAttribute('aria-label','Valor de la operación '+(i+1));row.append(field);
+   }
+   const bar=document.createElement('div');
+   for(const [action,symbol,disabled] of [['up','↑',i===0],['down','↓',i===program.length-1],['remove','×',false]]){
+    const button=document.createElement('button');button.type='button';button.dataset.index=String(i);button.dataset.action=action;button.disabled=disabled||this.running;button.textContent=symbol;
+    button.setAttribute('aria-label',(action==='up'?'Subir':action==='down'?'Bajar':'Eliminar')+' instrucción '+(i+1));bar.append(button);
+   }
+   row.append(bar);return row;
+  }));
+  if(!program.length){const empty=document.createElement('div');empty.className='variable-empty';empty.textContent='Arrastra o toca una operación y escribe su valor.';el('variable-blocks').append(empty);}
+
   el('variable-output').textContent='INICIO\n  carga ← 1\n'
-    +program.map(op=>'  '+root.CityVariables.OPERATIONS[op].label.replace(/carga\s*=\s*/,'carga ← ')).join('\n')
+    +program.map(op=>'  '+root.CityVariables.describe(op).replace(/carga\s*=\s*/,'carga ← ')).join('\n')
     +'\n  SI carga = 5 ENTONCES\n    ABRIR puente\n  FIN SI\nFIN';
-  let status=this.stepIndex===0?'Prueba órdenes y observa el número.':this.stepIndex<res.steps.length-1?`✓ Paso ${this.stepIndex}: ${step.expression}`:`${res.error}`;
+  let status=this.stepIndex===0?(program.length&&res.steps.length===1?res.error:'Prueba órdenes y observa el número.'):this.stepIndex<res.steps.length-1?`✓ Paso ${this.stepIndex}: ${step.expression}`:`${res.error}`;
   el('variable-status').textContent=status;
   const finished=this.stepIndex===res.steps.length-1&&program.length>0;
   el('variable-status').dataset.state=finished?(res.ok?'ok':'error'):'pending';
   el('variable-step').disabled=this.running||program.length===0;
   el('variable-run').disabled=this.running||program.length===0;
-  if(finished&&res.ok&&!this.game.save.cityVariableSolved)this.game.solveVariable();
+  if(finished&&res.ok&&!this.game.save.cityVariableSolved&&(!root.FlowLearning||this.game.save.diagramProofs?.variables))this.game.solveVariable();
  }
  stepVariable(){if(this.running)return;const res=root.CityVariables.evaluate(this.game.save.cityProgram);if(!res.steps.length)return;this.stepIndex=this.stepIndex>=res.steps.length-1?0:this.stepIndex+1;this.renderVariable();}
  runVariable(){const res=root.CityVariables.evaluate(this.game.save.cityProgram);if(!res.steps.length||this.running)return;this.stepIndex=0;this.running=true;this.renderVariable();
@@ -3151,7 +3182,14 @@ function evaluate(i,value){
 }
 // Optional environment values make mastery testable without hardcoded answers.
 function runProgram(i,program,environment=null){
- const task=TASKS[i],trace=[],stack=[];let acc=null,output=null,error='',halted=false;
+ const task=TASKS[i],trace=[],stack=[],frames=[];let acc=null,output=null,error='',halted=false;
+ const frame=(id,extra={},branch='')=>{
+  const memory={};
+  if(acc!==null)memory.carga=acc;
+  if(stack.length)memory.condiciones=stack.slice();
+  if(output!==null)memory.salida=output;
+  frames.push({id,memory:{...memory,...extra},branch});
+ };
  const initialCharge=environment&&environment.initialCharge;
  if(environment!==null&&Object.prototype.hasOwnProperty.call(environment,'initialCharge')&&(!Number.isInteger(initialCharge)||initialCharge<0||initialCharge>20))
   return {valid:false,correct:false,error:'La entrada de la máquina es inválida.',trace:[],value:null};
@@ -3161,9 +3199,10 @@ function runProgram(i,program,environment=null){
  if(environment!==null&&i===6&&['energy','network','alarm'].some(k=>typeof environment[k]!=='boolean'))return {valid:false,correct:false,error:'Sensor lógico inválido.',trace:[],value:null};
  if(!task||task.kind!=='program'||!Array.isArray(program)||program.length>MAX_BLOCKS||!program.length)
   return {valid:false,correct:false,error:'Agrega instrucciones para formar un programa.',trace:[],value:null};
+ frame('start');let at=0;
  const counts={};const valueName=v=>typeof v==='boolean'?(v?'VERDADERO':'FALSO'):String(v);
  for(let n=0;n<program.length;n++){
-  const op=program[n];counts[op]=(counts[op]||0)+1;
+  at=n;const op=program[n];counts[op]=(counts[op]||0)+1;
   if(!Object.prototype.hasOwnProperty.call(OPS,op)||!task.options.includes(op)){error='El programa contiene un bloque no disponible.';break;}
   if(halted){error='MOSTRAR debe ser la última instrucción.';break;}
   if(op==='READ_CHARGE'){
@@ -3176,7 +3215,12 @@ function runProgram(i,program,environment=null){
    trace.push('carga = '+acc);
   }else if(op==='REPEAT3_ADD2'){
    if(typeof acc!=='number'){error='Declara carga antes de usar REPETIR.';break;}
-   for(let it=1;it<=3;it++){acc+=2;trace.push('vuelta '+it+'/3 → carga = '+acc);}
+   const id='op'+n;frame(id,{vueltas:0});
+   for(let it=1;it<=3;it++){
+    frame(id+'test',{vueltas:it-1},'yes');acc+=2;frame(id+'body',{vueltas:it-1});
+    frame(id+'inc',{vueltas:it});trace.push('vuelta '+it+'/3 → carga = '+acc);
+   }
+   frame(id+'test',{vueltas:3},'no');
   }else if(op.startsWith('SENSOR')){
    if(typeof acc!=='number'){error='Inicia carga antes de leer sensores.';break;}
    const idx=Number(op.slice(6)),sensor=sensors[idx];
@@ -3202,34 +3246,39 @@ function runProgram(i,program,environment=null){
    else {error='La salida necesita un único resultado.';break;}
    trace.push('MOSTRAR '+valueName(output));halted=true;
   }
+  if(op!=='REPEAT3_ADD2')frame('op'+n);
   if(trace.length>60){error='Se alcanzó el límite de ejecución.';break;}
  }
+ if(error){frame('op'+at);frames.at(-1).error=error;}
+ else frame('end');
  if(!error&&!halted)error='El programa debe terminar con MOSTRAR.';
  if(!error){
   const required={};for(const op of task.required)required[op]=(required[op]||0)+1;
   for(const [op,count] of Object.entries(required)){if((counts[op]||0)<count){error='Falta utilizar una instrucción del concepto de la misión.';break;}}
  }
- return {valid:!error,correct:!error&&output===target,error,trace,value:output,target};
+ return {valid:!error,correct:!error&&output===target,error,trace,frames,value:output,target};
 }
 function sanitizedDraft(i,ops){const task=TASKS[i];return task?.kind==='program'&&Array.isArray(ops)?
  ops.filter(op=>typeof op==='string'&&task.options.includes(op)).slice(0,MAX_BLOCKS):[];}
 // Optional bridge FROM pseudocode TO a real language: displays code, never runs it.
-const LANGUAGE_NAMES=Object.freeze({pseudo:'Pseudocódigo',python:'Python',cpp:'C++',javascript:'JavaScript'});
+const LANGUAGE_NAMES=Object.freeze({pseudo:'Pseudocódigo',python:'Python',java:'Java',cpp:'C++',javascript:'JavaScript'});
 function translateProgram(lang,program,taskCode=''){
  if(!LANGUAGE_NAMES[lang])lang='pseudo';
  if(!Array.isArray(program)||!program.length)return taskCode||'Agrega bloques para visualizar tu programa.';
  if(lang==='pseudo')return 'INICIO\n'+program.map(op=>'  '+(OPS[op]||'INSTRUCCIÓN')).join('\n')+'\nFIN';
- const isPython=lang==='python',isCpp=lang==='cpp';
+ const isPython=lang==='python',isCpp=lang==='cpp',isJava=lang==='java';
  const lines=[],stack=[];let hasCarga=false;
- const initVar=(v)=>isPython?'carga = '+v:isCpp?(hasCarga?'carga = ':'int carga = ')+v+';':(hasCarga?'carga = ':'let carga = ')+v+';';
+ const initVar=(v)=>isPython?'carga = '+v:(isCpp||isJava)?(hasCarga?'carga = ':'int carga = ')+v+';':(hasCarga?'carga = ':'let carga = ')+v+';';
  // Every preview with READ_CHARGE declares a REAL runtime input;
  // otherwise learners would see 'entrada' without ever creating it.
  if(program.includes('READ_CHARGE'))lines.push(isPython?'entrada = int(input("Carga inicial: "))':
    isCpp?'int entrada; std::cout << "Carga inicial: "; std::cin >> entrada;':
+   isJava?'System.out.print("Carga inicial: "); int entrada = lector.nextInt();':
    'const entrada = Number(prompt("Carga inicial: "));');
  if(program.some(op=>op.startsWith('SENSOR')))lines.push(
    isPython?'sensores = [int(input(f"Sensor {i}: ")) for i in range(3)]':
    isCpp?'int sensores[3]; for (int i=0; i<3; ++i) { std::cout << "Sensor " << i << ": "; std::cin >> sensores[i]; }':
+   isJava?'int[] sensores = new int[3]; for (int i=0; i<3; ++i) { System.out.print("Sensor " + i + ": "); sensores[i] = lector.nextInt(); }':
    'const sensores = [0, 1, 2].map(i => Number(prompt("Sensor " + i + ": ")));');
  if(program.some(op=>['ENERGY','NETWORK','NOT_ALARM'].includes(op))){
    if(isPython)lines.push('energia = bool(int(input("Energía (1=sí, 0=no): ")))',
@@ -3238,6 +3287,8 @@ function translateProgram(lang,program,taskCode=''){
    else if(isCpp)lines.push('bool energia, red, alarma;',
     'std::cout << "Energía, red, alarma (cada una 1 o 0): ";',
     'std::cin >> energia >> red >> alarma;');
+   else if(isJava)lines.push('System.out.print("Energía, red, alarma (cada una 1 o 0): ");',
+    'boolean energia = lector.nextInt() == 1;', 'boolean red = lector.nextInt() == 1;', 'boolean alarma = lector.nextInt() == 1;');
    else lines.push('const energia = Number(prompt("Energía (1=sí, 0=no): ")) === 1;',
     'const red = Number(prompt("Red (1=sí, 0=no): ")) === 1;',
     'const alarma = Number(prompt("Alarma (1=sí, 0=no): ")) === 1;');
@@ -3246,7 +3297,7 @@ function translateProgram(lang,program,taskCode=''){
   if(op==='READ_CHARGE'){lines.push(initVar('entrada'));hasCarga=true;}
   else if(['SET0','SET2','SET3'].includes(op)){lines.push(initVar(op.slice(3)));hasCarga=true;}
   else if(['ADD2','ADD3','MUL2'].includes(op))lines.push('carga '+(op.startsWith('MUL')?'*=':'+=')+' '+op.slice(-1)+(isPython?'':';'));
-  else if(op==='REPEAT3_ADD2')lines.push(isPython?'for paso in range(3):\n    carga += 2':isCpp?'for (int paso = 0; paso < 3; paso++) {\n  carga += 2;\n}':'for (let paso = 0; paso < 3; paso++) {\n  carga += 2;\n}');
+  else if(op==='REPEAT3_ADD2')lines.push(isPython?'for paso in range(3):\n    carga += 2':(isCpp||isJava)?'for (int paso = 0; paso < 3; paso++) {\n  carga += 2;\n}':'for (let paso = 0; paso < 3; paso++) {\n  carga += 2;\n}');
   else if(op.startsWith('SENSOR'))lines.push('carga += sensores['+op.slice(6)+']'+(isPython?'':';'));
   else if(op==='ENERGY')stack.push('energia');
   else if(op==='NETWORK')stack.push('red');
@@ -3254,12 +3305,13 @@ function translateProgram(lang,program,taskCode=''){
   else if(op==='AND'||op==='OR'){
    if(stack.length>=2){const right=stack.pop(),left=stack.pop();stack.push('('+left+' '+(isPython?(op==='AND'?'and':'or'):(op==='AND'?'&&':'||'))+' '+right+')');}
    else stack.push(isPython?'False':'false');
-  }else if(op==='TEST4'||op==='TEST5')stack.push('carga '+(isPython?'==':isCpp?'==':'===')+' '+op.slice(-1));
+  }else if(op==='TEST4'||op==='TEST5')stack.push('carga '+(isPython?'==':(isCpp||isJava)?'==':'===')+' '+op.slice(-1));
   else if(op==='OUTPUT'){
    const value=stack.length?stack.pop():'carga';
-   lines.push(isPython?'print('+value+')':isCpp?'std::cout << '+value+' << std::endl;':'console.log('+value+');');
+   lines.push(isPython?'print('+value+')':isCpp?'std::cout << '+value+' << std::endl;':isJava?'System.out.println('+value+');':'console.log('+value+');');
   }
  }
+ if(isJava)return 'import java.util.Scanner;\n\npublic class Main {\n  public static void main(String[] args) {\n    Scanner lector = new Scanner(System.in);\n'+lines.map(x=>'    '+x.replace(/\n/g,'\n    ')).join('\n')+'\n    lector.close();\n  }\n}';
  if(isCpp)return '#include <iostream>\n\nint main() {\n'+lines.map(x=>'  '+x.replace(/\n/g,'\n  ')).join('\n')+'\n  return 0;\n}';
  return lines.join('\n');
 }
@@ -3311,6 +3363,7 @@ class LogicLab{
   const panel=document.getElementById('lab-language-panel');
   const locked=document.getElementById('lab-language-locked'),enabled=this.languageReady();
   panel.hidden=!enabled;locked.hidden=enabled;
+  root.WrittenStation?.refresh(this);
   if(!enabled){panel.open=false;return;}
   const chosen=this.game.save.learningLanguage||'pseudo',picker=document.getElementById('lab-language-select');
   picker.value=LANGUAGE_NAMES[chosen]?chosen:'pseudo';
@@ -3619,15 +3672,16 @@ class Game{
   if(!this.save.controlsOffered)this.controlsTutorial.offer();
   requestAnimationFrame(ts=>this.frame(ts));
  }
- safeStorage(){try{const store=window.localStorage;const probe='lumina-storage-check';store.setItem(probe,'1');store.removeItem(probe);return store}catch{{const pill=document.querySelector('.save-pill');if(pill)pill.textContent='GUARDADO NO DISPONIBLE';}return {getItem:()=>null,setItem:()=>{},removeItem:()=>{}}}}
+ safeStorage(){try{const store=window.localStorage;const probe='lumina-storage-check';store.setItem(probe,'1');store.removeItem(probe);return store}catch{{const pill=document.querySelector('.save-pill');if(pill)pill.textContent='GUARDADO NO DISPONIBLE';}return {getItem:()=>null,setItem:()=>{throw Error('Almacenamiento no disponible')},removeItem:()=>{}}}}
  spawn(scene){const p=scene==='training'?root.Physics.spawn(74,280):scene==='guardian'?root.Physics.spawn(118,280):scene==='archive'?root.Physics.spawn(96,280):scene==='district'?root.Physics.spawn(82,280):scene==='metro'?root.Physics.spawn(95,280):scene==='rooftops'?root.Physics.spawn(96,280):scene==='bridge'?root.Physics.spawn(this.save.bridgeCheckpoint?800:this.save.bridgeMiniCheckpoint?428:52,this.save.bridgeCheckpoint?265:this.save.bridgeMiniCheckpoint?275:277):scene==='tower'?root.Physics.spawn(90,281):scene==='workshop'?root.Physics.spawn(142,280):root.Physics.spawn(this.save.spawn.x>0?Math.min(this.save.spawn.x===393?473:this.save.spawn.x,1130):80,280);
   if(scene==='bridge'&&this.save.bridgeCheckpoint){p.x=810;p.y=265}else if(scene==='bridge'&&this.save.bridgeMiniCheckpoint){p.x=428;p.y=275}return p}
- persist(){this.save.scene=this.scene;root.Save.save(this.storage,this.save)}
+ persist(){this.save.scene=this.scene;const ok=root.Save.save(this.storage,this.save);this.lastSaveOk=ok;const pill=document.querySelector('.save-pill');if(pill){pill.textContent=ok?'GUARDADO EN ESTE DISPOSITIVO':'NO SE PUDO GUARDAR · exporta tu partida';pill.dataset.state=ok?'saved':'error';}return ok;}
  start(restart){
-  this.unlockAudio();if(restart){root.Save.reset(this.storage);this.save=root.Save.fresh();this.doorProgress=0;this.doorOpening=false;this.doorFailFlash=0;this.bridgeProgress=0;this.bridgeDeploying=false;root.Physics.setDistrictBridge(false);this.save.spawn={x:80,y:280};this.scene='district';this.player=this.spawn('district');this.el.assist.checked=false;this.energy=0;this.orbDialog=null}
+  this.unlockAudio();if(restart){const language=this.save.learningLanguage;root.Save.reset(this.storage);this.save=root.Save.fresh();this.save.learningLanguage=language||'pseudo';this.doorProgress=0;this.doorOpening=false;this.doorFailFlash=0;this.bridgeProgress=0;this.bridgeDeploying=false;root.Physics.setDistrictBridge(false);this.save.spawn={x:80,y:280};this.scene='district';this.player=this.spawn('district');this.el.assist.checked=false;this.energy=0;this.orbDialog=null}
   this.el.menu.hidden=true;this.save.started=true;this.locked=false;this.persist();this.input.reset();this.updateObjective();this.updateHud();this.reframeCamera(true);
   // v0.4.3: every existing save gets the redesigned opening exactly once; a new game always starts with it.
-  if(!this.save.cinematicSeenV043){this.showSceneIntro();this.prologue.open(()=>{this.flashCaption('🎯 Abre Z02 · Busca la consola',2.9);});return;}
+  if(!this.save.cinematicSeenV043){this.showSceneIntro();this.prologue.open(()=>{if(root.IslandMap)root.IslandMap.open(this);else this.flashCaption('🎯 Abre Z02 · Busca la consola',2.9);});return;}
+  if(this.save.seaChart?.active&&root.IslandMap){root.IslandMap.open(this);return;}
   if(this.scene==='district'){this.showSceneIntro();this.introduceDistrict();}else if(this.scene==='metro'&&!this.save.metroVisited)this.introduceMetro();else if(this.scene==='archive'&&!this.save.archiveVisited)this.introduceArchive();
   else if(restart||(!this.save.robot&&!this.save.bridgeCheckpoint&&this.scene==='harbor'))this.say([
    'ISLA DEL VIENTO QUIETO · UN INVIERNO QUE NO TERMINA',
@@ -4044,10 +4098,16 @@ root.Game=Game;
 </script>
 <script src="./story-finale.js"></script>
 <script src="./audio-system.js"></script>
+<script src="./block-drag.js"></script>
+<script src="./flow-model.js"></script>
+<script src="./written-logic.js"></script>
 <script src="./gameplay-core.js"></script>
 <script src="./guided-help.js"></script>
 <script src="./polish-system.js"></script>
-<script src="./controller-system.js"></script><script>
+<script src="./controller-system.js"></script>
+<script src="./flow-learning.js"></script>
+<script src="./written-station.js"></script>
+<script src="./island-map.js"></script><script>
 (function(){
  'use strict';
  function boot(){try{window.Lumina.device=new window.Lumina.Device();window.Lumina.game=new window.Lumina.Game(document.getElementById('game'));window.Lumina.device.refresh();const guard=document.getElementById('js-preview-guard');if(guard)guard.remove();document.documentElement.dataset.luminaReady='true';}

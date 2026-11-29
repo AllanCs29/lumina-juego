@@ -39,9 +39,43 @@ try{
  await page.evaluate(()=>{
   const g=window.Lumina.game;
   if(g.prologue.active)g.prologue.finish();
+ });
+ assert.equal(await page.locator('#island-chart').isVisible(),true);
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(200);await page.keyboard.up('ArrowRight');
+ await page.locator('#sea-pause').click();
+ const sea=await page.evaluate(()=>window.Lumina.game.save.seaChart);
+ assert.equal(sea.active,true,'Pausing preserves the sea journey');
+ await page.locator('#start').click();
+ await page.locator('#sea-enter').click();
+ assert.equal(await page.locator('#island-chart').isVisible(),false);
+ await page.evaluate(()=>{
+  const g=window.Lumina.game;
   g.el.story.hidden=true;g.el.menu.hidden=true;g.locked=false;g.save.started=true;
   g.player=window.Lumina.Physics.spawn(90,280);
  });
+ // Close the game in a half-finished diagram, then recover through the station UI.
+ await page.evaluate(()=>{const g=window.Lumina.game;g.save.cityPowered=true;g.academy.openVariable();});
+ await page.locator('[data-operation=ADD]').click();
+ await page.getByRole('textbox',{name:'Valor de la operación 1'}).fill('4');
+ await page.locator('#variable-step').click();
+ await page.locator('#variable-checkpoint').click();
+ await page.locator('#flow-list input').fill('3');
+ await page.reload();
+ await page.waitForFunction(()=>document.documentElement.dataset.luminaReady==='true');
+ await page.evaluate(()=>{const g=window.Lumina.game;g.el.menu.hidden=true;g.el.story.hidden=true;g.academy.openVariable();});
+ assert.equal(await page.locator('#variable-blocks input').inputValue(),'4');
+ await page.getByRole('button',{name:'Continuar mi diagrama'}).click();
+ assert.equal(await page.locator('#flow-list input').inputValue(),'3');
+ await page.locator('#flow-run').click();
+ assert.equal(await page.locator('#flow-done').isVisible(),false);
+ await page.locator('#flow-tab-edit').click();
+ await page.locator('#flow-list input').fill('4');
+ await page.locator('#flow-run').click();
+ await page.locator('#flow-step').click();
+ assert.equal(await page.locator('#flow-chart .flow-active').count(),1);
+ await page.locator('#flow-done').click();
+ assert.equal(await page.evaluate(()=>window.Lumina.game.save.cityVariableSolved),true);
+ assert.equal(await page.locator('#variable-modal').isVisible(),false);
  const startX=await page.evaluate(()=>window.Lumina.game.player.x);
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(250);
  const during=await page.evaluate(()=>{
