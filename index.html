@@ -9,7 +9,7 @@
 
 
 <meta name="description" content="Lúmina: Distrito Aurora. Exploración urbana nocturna con Iris, programación y puzles interactivos."/>
-<title>Lúmina — Juega para aprender | v0.10.0</title>
+<title>Lúmina — Juega para aprender | v0.10.1</title>
 <link rel="manifest" href="./manifest.webmanifest"/>
 <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="./icon.svg"/>
@@ -723,7 +723,7 @@ body.reduce-motion .menu-beam{opacity:.55}
 </head>
 <body>
 <div class="shell">
- <header class="site-header"><div class="brand"><span class="brand-mark">✦</span><span><strong>LÚMINA</strong><small>DISTRITO AURORA · ALFA 0.10.0</small></span></div>
+ <header class="site-header"><div class="brand"><span class="brand-mark">✦</span><span><strong>LÚMINA</strong><small>DISTRITO AURORA · ALFA 0.10.1</small></span></div>
  </header>
  <main class="game-layout"><div class="game-column">
   <div class="screen"><canvas id="game" width="480" height="270" aria-label="Mundo de Lúmina: Iris recorre Distrito Aurora y resuelve puertas mediante lógica"></canvas><div class="prompt" id="prompt" hidden></div><div class="toast" id="toast" role="status" hidden></div>
@@ -796,10 +796,9 @@ body.reduce-motion .menu-beam{opacity:.55}
  <div style="max-width:560px;width:100%;background:#1b2c46;border:2px solid #b6c9c3;padding:24px;box-shadow:7px 7px 0 #060b19;line-height:1.55;">
   <div style="font-size:34px;margin-bottom:4px;">✦</div>
   <strong style="font-size:24px;display:block;">Lúmina necesita un navegador</strong>
-  <p>Si sigues viendo esta pantalla, el visor donde abriste el archivo no está ejecutando el juego.</p>
-  <p><b>No presiones «Comenzar» en la vista previa de ChatGPT:</b> los botones solo funcionan en Safari, Chrome o Edge cuando el juego está abierto como página web.</p>
-  <p>Para jugar en iPhone: publica el contenido de la carpeta del proyecto en <b>GitHub Pages</b> y abre su dirección <b>https://</b> en Safari. El ZIP incluye una guía detallada.</p>
-  <p style="color:#a8d9d3;font-size:13px;">Si ya estás en Safari mediante un enlace HTTPS y este aviso permanece, comprueba que JavaScript esté activado y vuelve a cargar.</p>
+  <p>En el iPhone, abre Lúmina en Safari y gira el teléfono para jugar en horizontal.</p>
+  <p><a href="https://allancs29.github.io/lumina-juego/" style="display:inline-block;color:#193148;background:#facf83;border-radius:5px;padding:10px 18px;font-weight:700;">Abrir Lúmina</a></p>
+  <p style="color:#bddbd4;font-size:13px;">Si ya estás en la página del juego y este aviso permanece, comprueba que JavaScript esté activado y vuelve a cargar.</p>
  </div>
 </div>
 <div id="menu" class="modal backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
@@ -807,7 +806,7 @@ body.reduce-motion .menu-beam{opacity:.55}
   <div class="menu-hero">
    <p class="menu-eyebrow">UNA HISTORIA ESCRITA EN SEÑALES</p>
    <h1 id="menu-title">LÚMINA</h1>
-   <p class="menu-subtitle">SEÑALES DEL NORTE <span>· ALFA 0.10.0</span></p>
+   <p class="menu-subtitle">SEÑALES DEL NORTE <span>· ALFA 0.10.1</span></p>
    <div class="menu-art city-menu-art" aria-hidden="true">
     <span class="menu-moon"></span><span class="menu-skyline far"></span><span class="menu-skyline near"></span>
     <span class="menu-beam"></span><span class="menu-train"></span><span class="menu-iris">✦</span>
@@ -1362,7 +1361,7 @@ root.TouchLayout=TouchLayout;
  root.Input=Input;
 })(window.Lumina=window.Lumina||{});
 
-</script><script src="./physics-engine.js"></script><script>
+</script><script src="./physics-engine.js?v=0.10.1"></script><script>
 /* LÚMINA 0.3.2: independent particle feedback, with no external assets. */
 (function(root){'use strict';
 class Effects{
@@ -4110,18 +4109,18 @@ root.Game=Game;
 })(window.Lumina=window.Lumina||{});
 
 </script>
-<script src="./story-finale.js"></script>
-<script src="./audio-system.js"></script>
-<script src="./block-drag.js"></script>
-<script src="./flow-model.js"></script>
-<script src="./written-logic.js"></script>
-<script src="./gameplay-core.js"></script>
-<script src="./guided-help.js"></script>
-<script src="./polish-system.js"></script>
-<script src="./controller-system.js"></script>
-<script src="./flow-learning.js"></script>
-<script src="./written-station.js"></script>
-<script src="./island-map.js"></script><script>
+<script src="./story-finale.js?v=0.10.1"></script>
+<script src="./audio-system.js?v=0.10.1"></script>
+<script src="./block-drag.js?v=0.10.1"></script>
+<script src="./flow-model.js?v=0.10.1"></script>
+<script src="./written-logic.js?v=0.10.1"></script>
+<script src="./gameplay-core.js?v=0.10.1"></script>
+<script src="./guided-help.js?v=0.10.1"></script>
+<script src="./polish-system.js?v=0.10.1"></script>
+<script src="./controller-system.js?v=0.10.1"></script>
+<script src="./flow-learning.js?v=0.10.1"></script>
+<script src="./written-station.js?v=0.10.1"></script>
+<script src="./island-map.js?v=0.10.1"></script><script>
 (function(){
  'use strict';
  function boot(){try{window.Lumina.device=new window.Lumina.Device();window.Lumina.game=new window.Lumina.Game(document.getElementById('game'));window.Lumina.device.refresh();const guard=document.getElementById('js-preview-guard');if(guard)guard.remove();document.documentElement.dataset.luminaReady='true';}

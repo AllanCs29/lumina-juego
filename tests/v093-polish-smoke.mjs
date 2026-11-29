@@ -11,7 +11,7 @@ const sources=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>
 const guidance=sources.find(x=>x.includes('root.Guidance={pick,direction}'));
 const lab=sources.find(x=>x.includes('root.LogicLabModel='));
 assert.ok(guidance&&lab,'World direction and teaching engines exist');
-assert.ok(html.includes('src="./polish-system.js"'));
+assert.ok(html.includes('src="./polish-system.js?v='));
 assert.ok(sw.includes('./polish-system.js'),'Offline shell ships player tools');
 assert.ok(polish.includes('root.PlayerTools='));
 assert.ok(polish.includes("json.app!=='lumina'"),'Do not accept arbitrary JSON as player saves');

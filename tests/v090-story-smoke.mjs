@@ -48,7 +48,7 @@ assert.equal(Save.clean({...fresh,metroRelays:[true,true]}).coreProofs.metro,tru
 assert.equal(Save.clean({...fresh,archiveNodes:[true,true,true]}).coreProofs.archive,true,'Existing archive memories remain available');
 assert.equal(Save.clean({...fresh,checkpoints:{district:{x:890,y:280},metro:{x:9999,y:280}}}).checkpoints.district.x,890);
 assert.equal(Save.clean({...fresh,checkpoints:{district:{x:890,y:280},metro:{x:9999,y:280}}}).checkpoints.metro,undefined,'Invalid checkpoint rejected');
-assert.ok(html.includes('src="./story-finale.js"'),'Finale module loaded before game boot');
+assert.ok(html.includes('src="./story-finale.js?v='),'Finale module loaded before game boot');
 assert.ok(finale.includes('Game.prototype.openRouting='));
 assert.ok(finale.includes('Game.prototype.runRouting='));
 assert.ok(finale.includes('this.save.signalBalanced=true;this.persist();'),'Final rule persists on victory');

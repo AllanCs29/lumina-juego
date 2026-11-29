@@ -1,17 +1,24 @@
-// Smoke tests for the standalone GitHub Pages build of Lúmina v0.10.0.
+// Smoke tests for the standalone GitHub Pages build of Lúmina.
 // Run: node tests/v048-art-smoke.mjs   (Node.js 20+, no dependencies)
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.match(html,/<title>Lúmina — Juega para aprender \| v0\.10\.0<\/title>/);
+const version=html.match(/<title>Lúmina — Juega para aprender \| v(\d+\.\d+\.\d+)<\/title>/)?.[1];
+assert.ok(version&&html.includes('ALFA '+version),'Page title and menu show the same release');
+const external=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
+const worker=vm.createContext({self:{addEventListener(){}}});
+vm.runInContext(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),worker);
+const shell=vm.runInContext('({version:RELEASE,paths:CORE})',worker);
+assert.equal(shell.version,version);
+for(const url of external)assert.ok(url.endsWith('?v='+version)&&shell.paths.includes(url),'Offline installation includes the exact script '+url);
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 assert.ok(scripts.length>=20,'Embedded game modules remain intact during modular extraction');
 assert.ok(html.includes("hero-atlas.png"),'The hero uses the PNG resource');
 const atlasPng=readFileSync(new URL('../hero-atlas.png',import.meta.url));
 assert.equal(atlasPng.subarray(0,8).toString('hex'),'89504e470d0a1a0a','PNG header remains valid');
 for(const file of ['physics-engine.js']){
- assert.ok(html.includes('src="./'+file+'"'),file+' is loaded');
+ assert.ok(external.includes('./'+file+'?v='+version),file+' is loaded');
  assert.doesNotThrow(()=>new vm.Script(readFileSync(new URL('../'+file,import.meta.url),'utf8')));
 }
 scripts.forEach((source,i)=>assert.doesNotThrow(()=>new vm.Script(source,{filename:'script-'+i+'.js'}),'JS syntax '+i));
@@ -51,4 +58,4 @@ assert.ok(JSON.parse(sharp).length>JSON.parse(stamp('retro')).length,'Nítida ad
 assert.match(html,/controlsTutorial/);
 assert.match(html,/guardianWorld/);
 assert.match(html,/localStorage/);
-console.log('Lúmina v0.10.0: '+scripts.length+' scripts + visual smoke checks OK');
+console.log('Lúmina v'+version+': '+scripts.length+' scripts + visual smoke checks OK');
