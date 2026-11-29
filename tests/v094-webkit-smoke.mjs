@@ -74,8 +74,21 @@ try{
  await page.locator('#flow-tab-edit').click();
  await page.locator('#flow-list input').fill('4');
  await page.locator('#flow-run').click();
- await page.locator('#flow-step').click();
- assert.equal(await page.locator('#flow-chart .flow-active').count(),1);
+ await page.getByRole('combobox',{name:'Entrada de prueba'}).selectOption('1');
+ assert.match(await page.locator('#flow-memory').innerText(),/carga = 4/,'Choosing another battery updates the input');
+ await page.getByRole('combobox',{name:'Entrada de prueba'}).selectOption('0');
+ for(let i=0;i<3;i++)await page.locator('#flow-step').click();
+ assert.equal(await page.locator('#flow-chart [data-flow-id=calc].flow-active').count(),1);
+ assert.match(await page.locator('#flow-memory').innerText(),/carga: 2 → 6/,'The old and new charge stay visible while stepping');
+ const visibleSteps=await page.locator('#flow-chart').evaluate(canvas=>{
+  const r=canvas.getBoundingClientRect();
+  return [...canvas.querySelectorAll('[data-flow-id]')].filter(n=>{
+   const node=n.getBoundingClientRect();
+   return node.left>=r.left-1&&node.right<=r.right+1&&node.top>=r.top-1&&node.bottom<=r.bottom+1;
+  }).length;
+ });
+ assert.ok(visibleSteps>=3,'A phone in landscape shows several whole symbols at once');
+ assert.equal(await page.locator('#flow-chart .flow-current').count(),1,'The active connection is highlighted');
  await page.screenshot({path:'artifacts/lumina-webkit-diagrama.png',animations:'disabled'});
  await page.locator('#flow-done').click();
  assert.equal(await page.evaluate(()=>window.Lumina.game.save.cityVariableSolved),true);

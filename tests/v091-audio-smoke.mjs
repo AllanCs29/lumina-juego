@@ -31,7 +31,7 @@ assert.equal(Object.keys(Soundtrack.THEMES).length,10,'Ten original world/encoun
 assert.ok(Object.values(Soundtrack.THEMES).every(t=>t.lead.length===32&&t.bass.length===8));
 assert.equal(Object.keys(Soundtrack.EFFECTS).includes('snowStep'),true);
 assert.equal(Object.keys(Soundtrack.EFFECTS).includes('metalStep'),true);
-assert.match(html,/src="\.\/audio-system\.js"/,'Game loads soundtrack');
+assert.match(html,/src="\.\/audio-system\.js\?v=[\d.]+"/,'Game loads soundtrack');
 assert.match(sw,/\.\/audio-system\.js/,'Offline service worker caches sound module');
 const game=new Game();
 assert.equal(game.setupDisplay(),'ok');

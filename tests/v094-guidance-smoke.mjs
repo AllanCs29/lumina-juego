@@ -5,7 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const hints=readFileSync(new URL('../guided-help.js',import.meta.url),'utf8');
 const script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes('root.Guidance={pick,direction}'));
 assert.ok(script);
-assert.match(html,/src="\.\/guided-help\.js"/);
+assert.match(html,/src="\.\/guided-help\.js\?v=[\d.]+"/);
 assert.match(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/guided-help\.js/);
 const body={append(){}},head={append(){}};
 const elements=[];

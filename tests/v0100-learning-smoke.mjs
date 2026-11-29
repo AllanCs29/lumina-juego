@@ -82,6 +82,11 @@ check(atlas.afloat(home.x,home.y)&&!atlas.afloat(73,133),'Boat spawns at the doc
 for(const p of atlas.PORTS){
  const destination=atlas.dock(p),path=atlas.route(home,destination);
  check(path.length>0&&path.every(pt=>atlas.afloat(pt.x,pt.y)),'Each port can be reached through navigable water');
+ const allClear=path.every((pt,index)=>{
+  const before=index?path[index-1]:home;
+  return [0,.25,.5,.75,1].every(t=>atlas.afloat(before.x+(pt.x-before.x)*t,before.y+(pt.y-before.y)*t));
+ });
+ check(allClear,'Automatic sailing clears the actual coastline the whole way');
  check(path.at(-1).x===destination.x&&path.at(-1).y===destination.y,'Route actually arrives at '+p.id);
 }
 check(!atlas.discovered(Save.fresh(),atlas.PORTS[4]),'The chart does not unlock the final island early');
