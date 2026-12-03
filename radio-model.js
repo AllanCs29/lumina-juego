@@ -114,6 +114,7 @@
  }
  function lessonSource(s,d,lang){
   const pseudo=lang==='pseudo'||!['java','cpp','python','javascript'].includes(lang),py=lang==='python',end=pseudo||py?'':';';
+  const readCharge=pseudo?'LEER carga':py?'carga = leer()':(lang==='javascript'?'let':'int')+' carga = leer();';
   if(s.station===0){
    const ops=beaconOrders(s,d);
    return ops.map(op=>pseudo?WORD[op].toUpperCase():WORD[op].toLowerCase()+'()'+end).join('\n');
@@ -121,9 +122,9 @@
   if(s.station===2||s.kind==='wire'){
    const op=s.kind==='compare'?d.choice:'>=',cond='carga '+op+' '+s.limit;
    const yes=s.kind==='wire'&&d.yes==='wait'?'esperar':'abrir',no=s.kind==='wire'&&d.no==='pass'?'abrir':'esperar';
-   if(pseudo)return 'SI '+cond+' ENTONCES\n  '+yes.toUpperCase()+'\nSINO\n  '+no.toUpperCase()+'\nFIN SI';
-   if(py)return 'if '+cond+':\n    '+yes+'()\nelse:\n    '+no+'()';
-   return 'if ('+cond+') {\n  '+yes+'();\n} else {\n  '+no+'();\n}';
+   if(pseudo)return readCharge+'\nSI '+cond+' ENTONCES\n  '+yes.toUpperCase()+'\nSINO\n  '+no.toUpperCase()+'\nFIN SI';
+   if(py)return readCharge+'\nif '+cond+':\n    '+yes+'()\nelse:\n    '+no+'()';
+   return readCharge+'\nif ('+cond+') {\n  '+yes+'();\n} else {\n  '+no+'();\n}';
   }
   if(s.station===3){
    const times=repeatCount(s,d);
@@ -132,7 +133,7 @@
    return 'for ('+(lang==='javascript'?'let':'int')+' vuelta = 0; vuelta < '+times+'; vuelta++) {\n  colocar_riel();\n}';
   }
   const g=graphFor(s,d);
-  const cmds={readCharge:pseudo?'LEER carga':['cpp','java'].includes(lang)?'int carga = leer();':lang==='javascript'?'let carga = leer();':'carga = leer()',
+  const cmds={readCharge,
    showCharge:pseudo?'MOSTRAR carga':py?'print(carga)':lang==='cpp'?'std::cout << carga;':lang==='java'?'System.out.println(carga);':'console.log(carga);'};
   let declared=false;
   return g.slice(1,-1).map(n=>{

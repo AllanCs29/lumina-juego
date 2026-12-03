@@ -56,7 +56,7 @@
    '<details id="rx-hint" hidden><summary>Pedir una pista a NIX</summary><p id="rx-hint-text"></p></details>',
    '<button id="rx-run" class="rx-primary" type="button" hidden></button><button id="rx-next" class="rx-primary" type="button" hidden></button>',
    '<details id="rx-trace" hidden><summary>Ver paso a paso</summary><div class="rx-trace-controls"><button id="rx-prev-step" aria-label="Paso anterior" type="button">‹</button><span id="rx-step-label" role="status"></span><button id="rx-next-step" aria-label="Paso siguiente" type="button">›</button></div><ul id="rx-cases" hidden></ul></details>',
-   '<details id="rx-source" hidden><summary id="rx-source-title"></summary><pre id="rx-source-code"></pre></details></section></main>',
+   '<details id="rx-source" hidden><summary id="rx-source-title"></summary><pre id="rx-source-code"></pre><p id="rx-code-note" hidden></p></details></section></main>',
    '<main id="rx-atlas" class="rx-atlas" hidden><div class="rx-atlas-head"><div><div class="rx-kicker">Radio Aurora</div><h1 id="rx-atlas-title" tabindex="-1">Red de estaciones</h1></div><b id="rx-count" class="rx-count"></b></div><div id="rx-tuning" class="rx-tuning" aria-hidden="true"></div><p id="rx-map-note" class="rx-map-note" hidden></p><div id="rx-stations" class="rx-stations"></div><div class="rx-atlas-actions"><button id="rx-resume" class="rx-primary" type="button"></button><button id="rx-review" type="button"></button></div><button id="rx-sound" type="button" class="rx-utility"></button></main>',
    '<div class="rx-utilities"><label for="rx-lang">Mi lenguaje <select id="rx-lang" aria-label="Lenguaje de aprendizaje"></select></label><button id="rx-adventure" class="rx-utility" type="button">Ir a la aventura ↗</button></div><p id="rx-save-note" class="rx-save-note" role="status" hidden>El navegador no pudo guardar en este dispositivo.</p></div>'
   ].join('');
@@ -262,7 +262,15 @@
  function source(){
   if(atlas||!state||!M.lesson(state)||$('rx-source').hidden)return;
   const lang=$('rx-lang').value;$('rx-source-title').textContent='Ver en '+LANG[lang];
-  $('rx-source-code').textContent=M.lessonSource(M.lesson(state),draft(),lang);
+  const s=M.lesson(state),note=$('rx-code-note');
+  $('rx-source-code').textContent=M.lessonSource(s,draft(),lang);
+  note.hidden=lang==='pseudo';
+  if(!note.hidden){
+   if(s.station===0)note.textContent='En el muelle, encender(), apagar() y emitir() son órdenes de la baliza.';
+   else if(s.station===3)note.textContent='En esta vía, colocar_riel() coloca un riel por llamada.';
+   else if(s.station===2||s.kind==='wire')note.textContent='leer() consulta la batería. abrir() y esperar() controlan esta barrera.';
+   else note.textContent='En esta estación, leer() devuelve la carga que trae la batería.';
+  }
  }
  function answer(){
   if(busy||atlas||draft().mark==='ok')return;

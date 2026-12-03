@@ -41,6 +41,10 @@ for(const value of ['',' ','1e2','0x3','NaN','-3','3.4','99','2+1'])assert.equal
 assert.deepEqual(check(5,{value:'3'}).cases.map(c=>[c.input,c.value]),[[2,5],[0,3],[5,8]]);
 assert.equal(check(8,{choice:'>'}).passed,false,'Test the exact threshold');
 assert.equal(check(8,{choice:'>='}).cases.every(c=>c.ok),true);
+const threshold=M.lesson(M.clean({cursor:8})),condition={...M.empty(),choice:'>='};
+assert.ok(M.lessonSource(threshold,condition,'python').startsWith('carga = leer()\nif carga >= 4:'));
+assert.ok(M.lessonSource(threshold,condition,'java').startsWith('int carga = leer();\nif (carga >= 4)'));
+assert.ok(M.lessonSource(threshold,condition,'cpp').includes('esperar();'));
 assert.equal(check(11,{value:'0'}).passed,false);
 assert.equal(check(11,{value:'9'}).passed,false);
 const rail=check(10,{choice:'4'});
