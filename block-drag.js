@@ -6,6 +6,7 @@
   let drag=null,suppressUntil=0;
   function start(event){
    if(event.button!==0||event.isPrimary===false||drag)return;
+   suppressUntil=0;
    const source=event.target.closest('[data-drag-index],button[data-op],button[data-operation]');
    if(!source||source.disabled)return;
    const index=source.dataset.dragIndex;

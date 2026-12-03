@@ -1,14 +1,11 @@
-name: Lúmina · compatibilidad WebKit
+name: Lúmina · curso móvil en WebKit
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-concurrency:
-  group: lumina-webkit-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  webkit-e2e:
+  retrato:
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     permissions:
@@ -18,16 +15,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Instalar WebKit de Playwright para pruebas de compatibilidad
+      - name: Preparar el navegador
         run: |
           npm install --no-save --no-package-lock playwright@1.55.0
           npx playwright install --with-deps webkit
-      - name: Probar juego, controles, respaldo y ajustes en WebKit
-        run: node tests/v094-webkit-smoke.mjs
-      - name: Capturas para regresión visual
+      - name: Jugar la expedición en vertical y reanudar sin conexión
+        run: node tests/curso-movil.mjs webkit
+      - name: Capturas del curso
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lumina-webkit-capturas
-          path: artifacts/lumina-webkit-*.png
+          name: curso-webkit-capturas
+          path: artifacts/*.png
           if-no-files-found: ignore
