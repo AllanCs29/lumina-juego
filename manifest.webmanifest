@@ -12,7 +12,7 @@
   "background_color": "#071b2d",
   "theme_color": "#0b2035",
   "lang": "es-MX",
-  "orientation": "landscape",
+  "orientation": "any",
   "categories": [
     "games",
     "education"

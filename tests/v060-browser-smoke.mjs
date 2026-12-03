@@ -7,7 +7,7 @@ import {readFileSync,mkdirSync,mkdtempSync,writeFileSync,existsSync,rmSync} from
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 const root=path.resolve('.');
-const mime={'.html':'text/html;charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.js':'application/javascript','.webmanifest':'application/manifest+json','.md':'text/plain;charset=utf-8'};
+const mime={'.css':'text/css;charset=utf-8','.html':'text/html;charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.js':'application/javascript','.webmanifest':'application/manifest+json','.md':'text/plain;charset=utf-8'};
 const app=http.createServer((req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -75,6 +75,12 @@ try{
  await send('Runtime.enable');await send('Page.enable');
  await send('Page.navigate',{url:'http://localhost:'+port+'/'});
  await until(async()=>await evalJs("document.documentElement.dataset.luminaReady==='true'"));
+ assert.equal(await evalJs("document.documentElement.dataset.surface"),'radio','The first load opens the radio course');
+ await evalJs("document.getElementById('rx-hotspot').click()");
+ await until(async()=>await evalJs("!document.getElementById('rx-next').hidden"));
+ assert.equal(await evalJs("document.getElementById('rx-value').textContent.includes('Encendida')"),true);
+ await evalJs("document.getElementById('rx-adventure').click()");
+ await until(async()=>await evalJs("document.documentElement.dataset.surface==='aventura'&&!!window.Lumina?.game"));
  await delay(350);
  assert.equal(await evalJs("!!window.Lumina.game"),true);
  assert.equal(await evalJs("window.Lumina.LogicLabModel.TASKS.length"),8);
@@ -94,7 +100,7 @@ try{
   more.open=false;
   return {top,initialClosed,visibleLab,visibleNotebook,visibleNew,debugHidden,advancedClosed,prefs};
  })()`);
- assert.equal(cleanMenu.top.join(','),'start,training-open,menu-more','Only play, tutorial and options at menu root');
+ assert.equal(cleanMenu.top.join(','),'start,radio-menu-return,menu-more','Adventure, radio lessons and options are reachable');
  assert.equal(cleanMenu.initialClosed,true,'Options start collapsed');
  assert.equal(cleanMenu.visibleLab,false,'Undiscovered LAB does not appear');
  assert.equal(cleanMenu.visibleNotebook,false,'Undiscovered notebook does not appear');
@@ -401,7 +407,7 @@ try{
  assert.ok(menuMobile.height<=menuMobile.vh+1,'Main menu fits horizontal mobile height');
  assert.ok(menuMobile.playHeight>=44,'Primary action remains touch accessible');
  assert.ok(menuMobile.optionsHeight>=44,'Options disclosure remains touch accessible');
- assert.equal(menuMobile.focusable.join(','),'start,training-open,menu-more','Three main menu choices on mobile');
+ assert.equal(menuMobile.focusable.join(','),'start,radio-menu-return,menu-more','Three main menu choices on mobile');
  const menuImage=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
  writeFileSync('artifacts/lumina-v081-menu-movil.png',Buffer.from(menuImage.data,'base64'));
  await evalJs(`(()=>{const g=window.Lumina.game;g.el.menu.hidden=true;g.locked=false;return true})()`);
@@ -604,6 +610,13 @@ try{
  assert.equal(offline.guidance,'hint','Direction guidance preference survives offline restart');
  assert.equal(offline.levels.includes(3),true,'Lab progress survives offline restart');
  assert.equal(offline.levels.length,8,'All missions survive offline reload');
+ await evalJs("document.getElementById('radio-menu-return').click()");
+ await until(async()=>await evalJs("document.documentElement.dataset.surface==='radio'&&document.documentElement.dataset.luminaReady==='true'"),12000);
+ assert.equal(await evalJs("getComputedStyle(document.getElementById('rx-play')).display"),'grid','The radio stylesheet loads offline');
+ assert.equal(await evalJs("document.getElementById('rx-next').hidden"),false,'The previous radio checkpoint survives adventure play and an offline reload');
+ await evalJs("document.getElementById('rx-adventure').click()");
+ await until(async()=>await evalJs("document.documentElement.dataset.surface==='aventura'&&!!window.Lumina?.game"),12000);
+ assert.equal(await evalJs("window.Lumina.game.save.labCompleted.length"),8,'Returning offline keeps the adventure save');
  await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  await delay(150);
  // Follow the logical story from a NEW SAVE using each real in-game puzzle and transition.

@@ -4,7 +4,13 @@ Una aventura de plataformas y exploración donde Iris y NIX reactivan máquinas,
 
 **[Jugar en el navegador](https://allancs29.github.io/lumina-juego/)**
 
-## El juego
+## Radio Aurora
+
+El enlace principal abre la lección en curso. Puedes jugar con el teléfono en vertical. Enciende la primera baliza o acciona su interruptor y observa cómo cambia el muelle. Cada estación empieza con una acción guiada y termina con un encargo que resuelves por tu cuenta.
+
+Las cinco estaciones enseñan secuencias, variables, condiciones, bucles y diagramas. Cada respuesta y cada programa a medias se guardan en el dispositivo. En **Estaciones** puedes volver a practicar con otros datos. Los errores orientan el siguiente repaso. **Mi lenguaje** cambia la vista del código y comparte tu elección con la aventura. **Ir a la aventura** abre la partida de plataformas.
+
+## La aventura
 
 Después del prólogo, navega por el archipiélago en vista cenital con el timón, las flechas o el selector de puertos. Desembarca en Aurora para comenzar las misiones laterales. Puedes volver a la carta desde el menú y visitar las costas descubiertas en la historia.
 

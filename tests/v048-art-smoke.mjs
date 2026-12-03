@@ -12,6 +12,8 @@ vm.runInContext(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),worker)
 const shell=vm.runInContext('({version:RELEASE,paths:CORE})',worker);
 assert.equal(shell.version,version);
 for(const url of external)assert.ok(url.endsWith('?v='+version)&&shell.paths.includes(url),'Offline installation includes the exact script '+url);
+const styles=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
+assert.ok(styles.length&&styles.every(href=>href.endsWith('?v='+version)&&shell.paths.includes(href)),'The offline radio keeps the matching stylesheet');
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 assert.ok(scripts.length>=20,'Embedded game modules remain intact during modular extraction');
 assert.ok(html.includes("hero-atlas.png"),'The hero uses the PNG resource');

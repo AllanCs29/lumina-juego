@@ -4,9 +4,10 @@ import http from 'node:http';
 import {readFileSync,mkdirSync} from 'node:fs';
 import path from 'node:path';
 import {webkit} from 'playwright';
+import {playRadio} from './radio-portrait.mjs';
 
 const root=path.resolve('.');
-const types={'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const types={'.css':'text/css;charset=utf-8','.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const server=http.createServer((request,response)=>{
  try{
   const pathname=decodeURIComponent(new URL(request.url,'http://localhost').pathname);
@@ -21,11 +22,14 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 let browser;
 try{
  browser=await webkit.launch({headless:true});
+ await playRadio(browser,'http://127.0.0.1:'+server.address().port+'/');
  const context=await browser.newContext({viewport:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.documentElement.dataset.luminaReady==='true',null,{timeout:25000});
+ await page.getByRole('button',{name:'Ir a la aventura'}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.surface==='aventura'&&!!window.Lumina?.game);
  const boot=await page.evaluate(()=>({
   game:!!window.Lumina?.game,hero:window.Lumina?.game?.renderer?.hero?.src.endsWith('/hero-atlas.png'),
   physics:!!window.Lumina?.Physics?.step,help:!!window.Lumina?.GuidedHelp?.key,
