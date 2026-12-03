@@ -31,10 +31,11 @@ html[data-surface="radio"] body>:not(#radio-room):not(script):not(style){display
 .rx-meter i[data-state="current"]{background:var(--rx-copper);border-color:#ffe2be}
 .rx-instrument{border:1px solid #53606b;background:#19232e;overflow:hidden;border-radius:12px;box-shadow:0 5px 0 #0c14204a}
 .rx-scene{position:relative;background:#202b3c;overflow:hidden}
-#rx-canvas{display:block!important;width:100%!important;height:auto!important;aspect-ratio:288/121;image-rendering:crisp-edges;image-rendering:pixelated;background:#2f344c;max-height:none;border:0}
+#rx-canvas{pointer-events:none;display:block!important;width:100%!important;height:auto!important;aspect-ratio:288/121;image-rendering:crisp-edges;image-rendering:pixelated;background:#2f344c;max-height:none;border:0}
 #radio-room .rx-place{position:absolute;left:9px;top:8px;pointer-events:none;padding:4px 7px;font:650 10px/1.15 ui-monospace,monospace;color:#ffe9cf;background:#222738ed;border:1px solid #76727b;border-radius:3px}
-#radio-room .rx-hotspot{position:absolute;left:31%;top:54%;transform:translate(-50%,-50%);width:46px;height:46px;padding:0;min-height:44px;background:transparent;border:0;border-radius:50%}
-#radio-room .rx-hotspot::before{content:"";width:31px;height:31px;border:2px dashed #ffe1a2;border-radius:50%;box-shadow:0 0 0 3px #29243966;animation:rx-pulse 1.8s ease-in-out infinite}
+#radio-room .rx-hotspot{position:absolute;z-index:2;left:calc(31% - 26px);top:calc(54% - 26px);width:52px;height:52px;padding:0;min-height:44px;background:transparent;border:0;border-radius:50%}
+#radio-room button.rx-hotspot:active{transform:none}
+#radio-room .rx-hotspot::before{content:"";pointer-events:none;width:31px;height:31px;border:2px dashed #ffe1a2;border-radius:50%;box-shadow:0 0 0 3px #29243966;animation:rx-pulse 1.8s ease-in-out infinite}
 @keyframes rx-pulse{50%{opacity:.6;transform:scale(1.12)}}
 .rx-readout{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;min-height:38px;border-top:1px solid #465963}
 .rx-value{display:flex;align-items:center;gap:8px;font:650 12px/1.35 ui-monospace,monospace}

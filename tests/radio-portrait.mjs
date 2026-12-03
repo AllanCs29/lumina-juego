@@ -5,6 +5,7 @@ import {mkdirSync} from 'node:fs';
 export async function playRadio(browser,url){
  const context=await browser.newContext({viewport:{width:390,height:844},screen:{width:390,height:844},
   deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ context.setDefaultTimeout(12000);
  const errors=[];
  context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
  let page;
@@ -29,6 +30,9 @@ export async function playRadio(browser,url){
   assert.ok(fit.right&&fit.bottom&&fit.width>260&&fit.height>=44,'The first action fits portrait without scrolling');
   await page.screenshot({path:'artifacts/lumina-webkit-radio-inicio.png',animations:'disabled'});
   await by('lang').selectOption('python');
+  await by('hotspot').scrollIntoViewIfNeeded();
+  const beaconHit=await by('hotspot').evaluate(b=>{const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')?.id;});
+  assert.equal(beaconHit,'rx-hotspot','Touching the lamp hits its real switch');
   await by('hotspot').tap();await passed();assert.match(await by('value').innerText(),/Encendida/);
   await by('source').locator('summary').tap();
   assert.equal(await by('source-code').innerText(),'encender()');await next();
