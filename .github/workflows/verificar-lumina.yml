@@ -28,6 +28,9 @@ jobs:
           node tests/v094-guidance-smoke.mjs
           node tests/v095-controller-smoke.mjs
           node tests/v0100-learning-smoke.mjs
+          node tests/v0110-radio-smoke.mjs
+          node --check radio.js
+          node --check radio-art.js
           node --check island-map.js
           node --check written-logic.js
           node --check written-station.js

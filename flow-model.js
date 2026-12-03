@@ -7,7 +7,7 @@
   readCharge: ['Leer carga de la batería', 'io'], fixedCharge: ['Declarar carga: Integer', 'process'],
   addCharge: ['carga ← carga +', 'process'], subCharge: ['carga ← carga −', 'process'],
   mulCharge: ['carga ← carga ×', 'process'], showCharge: ['Mostrar carga', 'io'],
-  decideCharge: ['¿carga es igual a', 'decision'],
+  decideCharge: ['¿carga es igual a', 'decision'], decideLevel: ['Comparar carga', 'decision'],
   readLogic: ['Leer energía, red y alarma', 'io'], decideSafe: ['¿Es seguro activar?', 'decision'],
   open: ['Activar mecanismo', 'process'], close: ['Mantener desactivado', 'process'],
   readSensors: ['Leer sensores: Integer[]', 'io'], initTotal: ['Declarar total: Integer', 'process'],
@@ -114,6 +114,13 @@
       const safe=n.value==='AND'?memory.energia&&memory.red&&!memory.alarma:memory.energia||memory.red||!memory.alarma;
       branch=safe?'yes':'no';next=n[branch];break;
      }
+     case 'decideLevel':{
+      const match=/^(>=|>|<) (\d{1,2})$/.exec(n.value);
+      if(!match)throw Error('Elige cómo se compara la carga con el mínimo.');
+      const charge=requireNumber('carga'),level=Number(match[2]);
+      const yes=match[1]==='>='?charge>=level:match[1]==='>'?charge>level:charge<level;
+      branch=yes?'yes':'no';next=n[branch];break;
+     }
      case 'decideCharge':branch=requireNumber('carga')===number(n.value)?'yes':'no';next=n[branch];break;
      case 'open':gate=true;break;
      case 'close':gate=false;break;
@@ -154,6 +161,7 @@
  function label(n){
   if(!n)return 'Paso';
   const value=String(n.value??'').trim()||'…';
+  if(n.op==='decideLevel')return '¿carga '+value.replace('>=','≥')+'?';
   if(n.op==='decideSafe')return '¿energía '+(n.value==='AND'?'Y':'O')+' red '+(n.value==='AND'?'Y':'O')+' NO alarma?';
   if(['fixedCharge','initTotal'].includes(n.op))return (n.op==='fixedCharge'?'carga':'total')+': Integer ← '+value;
   if(n.op==='addSensor')return 'total ← total + sensores['+value+']';

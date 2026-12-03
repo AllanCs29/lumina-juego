@@ -1,7 +1,7 @@
-/* Lúmina v0.10.1 — same-origin offline app shell, no tracking or external requests. */
-const RELEASE='0.10.1';
+/* Lúmina v0.11.0 — same-origin offline app shell, no tracking or external requests. */
+const RELEASE='0.11.0';
 const CACHE='lumina-app-'+RELEASE;
-const CORE=['./index.html','./manifest.webmanifest','./icon.svg','./story-finale.js','./audio-system.js','./gameplay-core.js','./polish-system.js','./hero-atlas.png','./physics-engine.js','./guided-help.js','./controller-system.js','./block-drag.js','./flow-model.js','./flow-learning.js','./written-logic.js','./written-station.js','./island-map.js'].map(path=>path.endsWith('.js')?path+'?v='+RELEASE:path);
+const CORE=['./index.html','./manifest.webmanifest','./icon.svg','./story-finale.js','./audio-system.js','./gameplay-core.js','./polish-system.js','./hero-atlas.png','./physics-engine.js','./guided-help.js','./controller-system.js','./block-drag.js','./flow-model.js','./flow-learning.js','./written-logic.js','./written-station.js','./island-map.js','./radio-model.js','./radio-art.js','./radio.js','./radio.css'].map(path=>/\.(js|css)$/.test(path)?path+'?v='+RELEASE:path);
 async function install(){
  const cache=await caches.open(CACHE);
  const requests=CORE.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}));

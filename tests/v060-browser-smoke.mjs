@@ -7,7 +7,7 @@ import {readFileSync,mkdirSync,mkdtempSync,writeFileSync,existsSync,rmSync} from
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 const root=path.resolve('.');
-const mime={'.html':'text/html;charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.js':'application/javascript','.webmanifest':'application/manifest+json','.md':'text/plain;charset=utf-8'};
+const mime={'.css':'text/css;charset=utf-8','.html':'text/html;charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.js':'application/javascript','.webmanifest':'application/manifest+json','.md':'text/plain;charset=utf-8'};
 const app=http.createServer((req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -75,6 +75,12 @@ try{
  await send('Runtime.enable');await send('Page.enable');
  await send('Page.navigate',{url:'http://localhost:'+port+'/'});
  await until(async()=>await evalJs("document.documentElement.dataset.luminaReady==='true'"));
+ assert.equal(await evalJs("document.documentElement.dataset.surface"),'radio','The first load opens the radio course');
+ await evalJs("document.getElementById('rx-hotspot').click()");
+ await until(async()=>await evalJs("!document.getElementById('rx-next').hidden"));
+ assert.equal(await evalJs("document.getElementById('rx-value').textContent.includes('Encendida')"),true);
+ await evalJs("document.getElementById('rx-adventure').click()");
+ await until(async()=>await evalJs("document.documentElement.dataset.surface==='aventura'&&!!window.Lumina?.game"));
  await delay(350);
  assert.equal(await evalJs("!!window.Lumina.game"),true);
  assert.equal(await evalJs("window.Lumina.LogicLabModel.TASKS.length"),8);
@@ -94,7 +100,7 @@ try{
   more.open=false;
   return {top,initialClosed,visibleLab,visibleNotebook,visibleNew,debugHidden,advancedClosed,prefs};
  })()`);
- assert.equal(cleanMenu.top.join(','),'start,training-open,menu-more','Only play, tutorial and options at menu root');
+ assert.equal(cleanMenu.top.join(','),'start,radio-menu-return,training-open,menu-more','Adventure, radio lessons, controls and options are reachable');
  assert.equal(cleanMenu.initialClosed,true,'Options start collapsed');
  assert.equal(cleanMenu.visibleLab,false,'Undiscovered LAB does not appear');
  assert.equal(cleanMenu.visibleNotebook,false,'Undiscovered notebook does not appear');
