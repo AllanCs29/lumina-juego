@@ -93,12 +93,22 @@ try{
  await press(page.locator('.review-row').first());assert.equal((await current()).drafts[(await current()).current].round,1);
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await ctx.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await id('lesson-title').waitFor();await noOverflow();
- await ctx.setOffline(false);
  await page.setViewportSize({width:320,height:658});await press(id('leave'));await noOverflow();
  await page.goto(url+'#aventura');await id('home-title').waitFor();await noOverflow();
  await press(page.locator('[data-page="book"]'));await id('book-lang').selectOption('cpp');
  assert.equal((await current()).lang,'cpp');assert.equal(await page.locator('.guide-row').count(),5);
+ await press(page.locator('[data-page="review"]'));await press(page.locator('.review-row').first());
+ const bookmark=(await current()).current;
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const cached=await page.evaluate(async()=>{
+  const cache=await caches.open('lumina-app-0.12.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
+  return {files:(await cache.keys()).length,course:(await entry.text()).includes('curso.js?v=0.12.0')};
+ });
+ assert.equal(cached.files,14);assert.equal(cached.course,true);
+ const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
+ if(kind==='chromium')await ctx.setOffline(true);
+ await page.reload({waitUntil:'domcontentloaded'});await id('lesson-title').waitFor();assert.equal((await current()).current,bookmark);
+ assert.equal(await id('done-total').innerText(),'43');await noOverflow();
  assert.deepEqual(errors,[]);console.log(kind+' · 43 retos resueltos con controles reales · borrador, pistas, casos, código y recarga offline verificados.');
 }catch(e){console.error('Fallo en',active,e.message);await shot('fallo').catch(()=>{});throw e;}
-finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+finally{await browser.close();if(server.listening)await new Promise(resolve=>server.close(resolve));}
