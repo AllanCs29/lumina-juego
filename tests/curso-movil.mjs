@@ -44,7 +44,13 @@ try{
   await page.waitForFunction(t=>document.getElementById('lesson-title').textContent===t,l.title);
   if(l===R.all[0]){await page.evaluate(()=>window.scrollTo(0,0));await shot('primer-diagrama');}
   if(l.kind==='tap')await press(slot(l.at));
-  if(l.kind==='predict')await press(id('palette').getByRole('button',{name:P.observed(l.tests[0],l.observe),exact:true}));
+  if(l.kind==='predict'){
+   if(Object.keys(l.tests[0].en).length){
+    assert.ok(await page.locator('.case-value').isVisible());
+    assert.equal(await id('case-pick').count(),0);
+   }
+   await press(id('palette').getByRole('button',{name:P.observed(l.tests[0],l.observe),exact:true}));
+  }
   if(l.kind==='fit'||l.kind==='build'){
    if(l.id==='u1r2'){
     const from=chip('encender'),to=slot(1);
@@ -67,6 +73,9 @@ try{
    await press(id('check'));
   }
   if(l.kind==='wire'){
+   const selector=page.getByLabel('Entrada',{exact:true});
+   assert.ok((await selector.boundingBox()).height>=44);
+   await selector.selectOption('1');await page.reload();assert.equal(await selector.inputValue(),'1');
    await press(slot(l.targets[1]));await press(id('check'));assert.ok(await id('feedback').evaluate(x=>x.classList.contains('miss')));
    await press(slot(l.targets[0]));await page.evaluate(()=>{window.scrollTo(0,0);document.getElementById('board-scroll').scrollTop=80;});await shot('ramas');
    await press(id('check'));

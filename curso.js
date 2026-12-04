@@ -134,11 +134,16 @@
     const host=$('input-strip');host.replaceChildren();
     const available=l.tests.some(t=>Object.keys(t.en).length);
     if(!available)return;
-    const lab=el('label','','Entrada');lab.htmlFor='case-pick';const sel=el('select');sel.id='case-pick';
-    const fixed=l.kind==='predict';
-    l.tests.forEach((t,i)=>{if(fixed&&i!==(d.round+d.sample)%l.tests.length)return;const op=el('option','',chosenInput(t));op.value=String(i);sel.append(op);});
+    if(l.kind==='predict'||l.tests.length===1){
+      host.append(el('span','input-caption','Entrada'),el('strong','case-value',chosenInput(P.sample(l,d))));
+      return;
+    }
+    const lab=el('label','input-caption','Entrada');lab.htmlFor='case-pick';
+    const holder=el('div','case-picker'),sel=el('select');sel.id='case-pick';
+    l.tests.forEach((t,i)=>{const op=el('option','',chosenInput(t));op.value=String(i);sel.append(op);});
     sel.value=String((d.round+d.sample)%l.tests.length);
-    sel.onchange=()=>{d.sample=(Number(sel.value)-d.round%l.tests.length+l.tests.length)%l.tests.length;stop();persist();render();};host.append(lab,sel);
+    sel.onchange=()=>{d.sample=(Number(sel.value)-d.round%l.tests.length+l.tests.length)%l.tests.length;stop();persist();render();};
+    holder.append(sel);host.append(lab,holder);
   }
   function diagram(lines){
     const locked=d.mark==='ok';
