@@ -1,10 +1,11 @@
-name: Lúmina · verificaciones
+name: Lúmina · motor y currículo
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 jobs:
-  arte-y-sintaxis:
+  curso:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -13,33 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Probar build autónomo y escenas
-        run: |
-          node tests/v048-art-smoke.mjs
-          node tests/v050-progress-smoke.mjs
-          node tests/v060-missions-smoke.mjs
-          node tests/v070-refugio-smoke.mjs
-          node tests/v071-wayfinding-smoke.mjs
-          node tests/v080-transfer-smoke.mjs
-          node tests/v090-story-smoke.mjs
-          node tests/v091-audio-smoke.mjs
-          node tests/v093-polish-smoke.mjs
-          node tests/v094-physics-playtest.mjs
-          node tests/v094-guidance-smoke.mjs
-          node tests/v095-controller-smoke.mjs
-          node tests/v0100-learning-smoke.mjs
-          node tests/v0110-radio-smoke.mjs
-          node --check radio.js
-          node --check radio-art.js
-          node --check island-map.js
-          node --check written-logic.js
-          node --check written-station.js
-          node --check flow-model.js
-          node --check flow-learning.js
-          node --check block-drag.js
-          node --check controller-system.js
-          node --check guided-help.js
-          node --check physics-engine.js
-          # PNG signature and availability are checked in v048-art-smoke.mjs
-          node --check polish-system.js
-          node --check audio-system.js
+      - name: Probar el intérprete, la progresión y las soluciones en los tres lenguajes
+        run: node tests/curso-modelo.mjs

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#152f3c"><meta name="description" content="Aprende lógica de programación jugando con diagramas de flujo. Una expedición de 43 retos por las islas heladas de Lúmina.">
+  <title>Lúmina · Escuela de lógica</title>
+  <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./curso.css?v=0.12.0">
+  <script defer src="./radio-art.js?v=0.12.0"></script><script defer src="./block-drag.js?v=0.12.0"></script>
+  <script defer src="./curso-motor.js?v=0.12.0"></script><script defer src="./curso-codigo.js?v=0.12.0"></script>
+  <script defer src="./curso-programa.js?v=0.12.0"></script><script defer src="./curso-ruta.js?v=0.12.0"></script><script defer src="./curso-progreso.js?v=0.12.0"></script>
+  <script defer src="./curso-tablero.js?v=0.12.0"></script><script defer src="./curso.js?v=0.12.0"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="mast"><div class="mast-inner">
+    <button type="button" id="brand" class="wordmark" aria-label="Lúmina, ir a mi ruta"><img alt="" src="./icon.svg"><span>Lúmina<small>ESCUELA DE LÓGICA</small></span></button>
+    <div class="station-count" aria-label="Retos resueltos"><i aria-hidden="true"></i><b id="done-total">0</b><span>/ 43</span></div>
+  </div></header>
+  <main id="main" tabindex="-1">
+    <section id="home" class="page" aria-label="Mi ruta">
+      <article class="hero">
+        <div class="landscape"><canvas id="home-art" width="288" height="121" aria-label="Un faro sobre una isla nevada junto al mar" role="img"></canvas><span id="hero-place" class="place-tag"></span></div>
+        <div class="hero-body"><div class="kicker" id="hero-num"></div><h1 id="home-title"></h1><p id="hero-copy"></p>
+          <div class="language-pick"><label for="home-lang">Tu lenguaje</label><select id="home-lang"><option value="python">Python</option><option value="java">Java</option><option value="cpp">C++</option></select></div>
+          <button type="button" id="start" class="primary arrow">Empezar mi ruta</button>
+        </div>
+      </article>
+      <div class="section-head"><h2>Mi ruta</h2><span id="route-count"></span></div><div id="route"></div>
+    </section>
+    <section id="lesson" class="page" hidden aria-labelledby="lesson-title">
+      <div class="lesson-position"><button id="leave" class="back" type="button" aria-label="Guardar y volver a mi ruta">‹ <span>Ruta</span></button><div id="progress-rail"></div><span id="ordinal" class="mono"></span></div>
+      <div class="lesson-heading"><div class="kicker" id="lesson-unit"></div><h1 id="lesson-title"></h1><p id="goal"></p></div>
+      <div class="nix-note"><span class="nix" aria-hidden="true"></span><div><strong>NIX</strong><p id="idea"></p></div></div>
+      <div class="bench"><div class="bench-head"><strong id="board-title">Diagrama</strong><button id="switch-view" class="glass-btn" type="button">Ver código</button></div>
+        <div id="input-strip"></div>
+        <div id="board-scroll" tabindex="0" aria-label="Tablero del diagrama"><div id="board-inner"><svg id="wires" aria-hidden="true"></svg><div id="nodes"></div></div></div>
+        <div id="code-pane" hidden><div id="code-tabs"></div><pre id="code-body"></pre><p id="code-foot"></p></div>
+        <div class="trace-bar"><button type="button" id="play" class="glass-btn">▷ Paso a paso</button><span id="trace-status"></span></div>
+        <div id="trace-pane" hidden><div id="trace-note"></div><div id="memory"></div><div class="trace-ctl"><button id="prev-step" type="button">‹ Anterior</button><button id="next-step" type="button">Siguiente paso ›</button><button id="close-trace" type="button" aria-label="Cerrar recorrido">✕</button></div></div>
+      </div>
+      <div id="piece-tools" hidden></div><div id="work"><div id="tray-title" class="sub-label"></div><div id="palette"></div><div id="writer" hidden><label for="entry" id="entry-label"></label><div id="entry-prefix"></div><textarea id="entry" rows="2" maxlength="180" autocapitalize="none" autocomplete="off" spellcheck="false"></textarea><div id="typing-tools"></div><small id="example"></small></div></div>
+      <div id="feedback" role="status" aria-live="polite" hidden></div><div id="hint-area"></div>
+      <div class="action-dock"><button type="button" class="primary" id="check">Comprobar</button></div>
+    </section>
+    <section id="review" class="page sheet-page" hidden><div class="kicker">ENTRENAMIENTO</div><h1>Repasar</h1><p class="lead">Vuelve a los retos que te costaron. Tu ruta conserva cada estación que ya encendiste.</p><div id="review-list"></div></section>
+    <section id="book" class="page sheet-page" hidden><div class="kicker">GUÍA DE CAMPO</div><h1>Mi cuaderno</h1><p class="lead">Consulta los símbolos mientras recorres las islas.</p><div id="symbol-guide"></div><label class="book-language" for="book-lang">Lenguaje de la expedición <select id="book-lang"><option value="python">Python</option><option value="java">Java</option><option value="cpp">C++</option></select></label><div id="known"></div></section>
+    <nav id="nav" class="bottom-nav" aria-label="Navegación principal"><button data-page="home" type="button"><span aria-hidden="true">◇</span>Mi ruta</button><button data-page="review" type="button"><span aria-hidden="true">↻</span>Repasar</button><button data-page="book" type="button"><span aria-hidden="true">▤</span>Cuaderno</button></nav>
+  </main>
+  <div id="save-warning" role="status" hidden>El navegador no pudo guardar este cambio. Mantén la página abierta para conservar esta partida.</div>
+  <noscript>Activa JavaScript para ejecutar los diagramas de Lúmina.</noscript>
+</body></html>

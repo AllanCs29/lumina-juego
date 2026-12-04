@@ -1,12 +1,13 @@
-name: Lúmina · navegador real
+name: Lúmina · curso móvil en Chromium
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 jobs:
-  chromium-e2e:
-    runs-on: ubuntu-latest
+  retrato:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
     permissions:
       contents: read
     steps:
@@ -14,14 +15,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Diagnosticar navegador
-        run: command -v google-chrome || command -v chromium || command -v chromium-browser
-      - name: Probar interfaz real y modo móvil
-        run: node tests/v060-browser-smoke.mjs
-      - name: Capturas de regresión
+      - name: Preparar el navegador
+        run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Jugar la expedición en vertical y reanudar sin conexión
+        run: node tests/curso-movil.mjs chromium
+      - name: Capturas del curso
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lumina-v060-capturas
+          name: curso-chromium-capturas
           path: artifacts/*.png
           if-no-files-found: ignore

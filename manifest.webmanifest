@@ -1,18 +1,15 @@
 {
   "id": "./",
-  "name": "Lúmina — Señales del Norte",
+  "name": "Lúmina · Escuela de lógica",
   "short_name": "Lúmina",
-  "description": "Aventura original de programación, exploración y lógica. Juega y aprende con Iris y NIX.",
-  "start_url": "./",
+  "description": "Aprende programación construyendo y probando diagramas de flujo en las islas del norte.",
+  "start_url": "./curso.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone"
-  ],
-  "background_color": "#071b2d",
-  "theme_color": "#0b2035",
+  "background_color": "#f5f3e9",
+  "theme_color": "#152f3c",
   "lang": "es-MX",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "categories": [
     "games",
     "education"
