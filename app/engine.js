@@ -65,7 +65,7 @@ function calculate(node,vars,lang){
   const get=n=>calculate(n,vars,lang);
   switch(node.op){
     case 'literal':return node.v;
-    case 'name':if(!own(vars,node.name))fail('«'+node.name+'» aún no tiene valor. Revisa el nombre o asígnale uno antes.');return vars[node.name];
+    case 'name':if(lang==='pseudo'&&!own(vars,node.name))fail('La caja «'+node.name+'» está vacía. Lee o guarda el dato antes de usarlo. Si quieres mostrar la palabra, ponla entre comillas.');if(!own(vars,node.name))fail('«'+node.name+'» aún no tiene valor. Revisa el nombre o asígnale uno antes.');return vars[node.name];
     case 'len':{const list=get(node.arg);if(!Array.isArray(list))fail('Cuenta los elementos de la lista de entrada.');return list.length;}
     case 'get':{
       const list=get(node.arg),i=get(node.index);
@@ -91,7 +91,7 @@ function calculate(node,vars,lang){
     case '/':case '%':
       if(b===0)fail('No puedes dividir entre cero. Comprueba el divisor.');
       if(node.op==='%')return lang==='py'?((a%b)+b)%b:a%b;
-      return lang!=='py'&&Number.isInteger(a)&&Number.isInteger(b)?Math.trunc(a/b):number(a/b);
+      return lang!=='py'&&lang!=='pseudo'&&Number.isInteger(a)&&Number.isInteger(b)?Math.trunc(a/b):number(a/b);
     case '>':return a>b;case '<':return a<b;case '>=':return a>=b;case '<=':return a<=b;
     default:fail('Operación desconocida.');
   }
@@ -116,8 +116,45 @@ function statement(line,lang){
   }
   fail('Revisa la instrucción. Escribe una orden por línea y respeta sus paréntesis.');
 }
+// Spanish teaching notation. We reuse the expression evaluator but parse the control
+// structure explicitly, so a line in the trace is always a line the learner can see.
+function parsePseudo(source){
+  const root={body:[]},stack=[root];
+  for(const [i,line] of source.replace(/\r/g,'').split('\n').entries()){
+    const raw=line.trim();if(!raw)continue;
+    try{
+      let m;
+      const group=stack.at(-1);
+      const add=props=>group.body.push({line:i+1,raw,...props});
+      if((m=/^LEER\s+([a-zA-Z_]\w*)$/i.exec(raw)))add({op:'read',name:m[1]});
+      else if((m=/^MOSTRAR\s+(.+)$/i.exec(raw)))add({op:'print',expr:expression(m[1],'py')});
+      else if((m=/^GUARDAR\s+(.+)\s+EN\s+([a-zA-Z_]\w*)$/i.exec(raw)))add({op:'set',name:m[2],expr:expression(m[1],'py')});
+      else if((m=/^SI\s+(.+)\s+ENTONCES$/i.exec(raw))){
+        const item={op:'if',expr:expression(m[1],'py'),body:[]};
+        add(item);stack.push(group.body.at(-1));
+      }else if(/^SI\s*NO$/i.test(raw)){
+        if(group.op!=='if'||group.alt)fail('SINO corresponde a una pregunta SI anterior.');
+        if(!group.body.length)fail('Escribe qué pasa cuando la pregunta se cumple.');
+        group.alt=[];stack[stack.length-1]={op:'else',body:group.alt};
+      }else if(/^FIN\s*SI$/i.test(raw)){
+        if(stack.length<2)fail('Para cerrar una decisión, primero escribe SI.');
+        if(!group.body.length)fail('Escribe qué ocurre en este camino antes de cerrarlo.');
+        stack.pop();
+      }else if(/^MOSTRAR\b/i.test(raw))fail('Deja un espacio después de MOSTRAR y escribe el mensaje entre comillas.');
+      else if(/^GUARDAR\b/i.test(raw))fail('Usa GUARDAR, el cálculo y EN seguido del nombre de la caja.');
+      else if(/^SI\b/i.test(raw))fail('Escribe SI, la pregunta y luego ENTONCES.');
+      else if(/^["']/.test(raw))fail('Ese es el mensaje. Añade MOSTRAR antes del texto para dar la orden.');
+      else fail('Aquí usamos pseudocódigo. Prueba con MOSTRAR "Hola".');
+      if(stack.length>10)fail('Divide el plan en partes más pequeñas.');
+    }catch(e){e.line=i+1;throw e;}
+  }
+  if(stack.length>1)fail('Falta FIN SI para cerrar la decisión.');
+  if(!root.body.length)fail('Escribe tu primera instrucción.');
+  return root.body;
+}
 function parse(source,lang){
   if(source.length>3200)fail('Este ejercicio acepta programas de hasta 3200 caracteres.');
+  if(lang==='pseudo')return parsePseudo(source);
   const py=lang==='py',root={body:[],indent:0},stack=[root];
   let lineNo=0;
   for(const line of source.replace(/\r/g,'').split('\n')){
@@ -156,7 +193,7 @@ function parse(source,lang){
   return root.body;
 }
 export function run(source,lang='py',input={},functionBody=false,maxSteps=260){
-  const vars=Object.assign(Object.create(null),input);
+  const vars=Object.assign(Object.create(null),lang==='pseudo'?{}:input);
   const out=[],trace=[],declared=new Map(Object.keys(input).map(k=>[k,'entrada']));
   let answer,at=1,steps=0;
   function emit(s,detail){
@@ -177,13 +214,17 @@ export function run(source,lang='py',input={},functionBody=false,maxSteps=260){
         }while(s.op==='while');
         continue;
       }
+      if(s.op==='read'){
+        if(!own(input,s.name))fail('Falta el dato de entrada para la caja «'+s.name+'».');
+        vars[s.name]=input[s.name];emit(s,'Recibe '+show(vars[s.name],lang));continue;
+      }
       const v=calculate(s.expr,vars,lang);
       if(s.op==='return'){
         if(!functionBody)fail('Aquí necesitas mostrar el resultado en pantalla. Usa la instrucción de salida.');
         answer=v;emit(s,'Devuelve '+show(v,lang));return true;
       }
       if(s.op==='print'){out.push(v);emit(s,'Salida · '+show(v,lang));continue;}
-      if(lang!=='py'){
+      if(lang!=='py'&&lang!=='pseudo'){
         if(!s.type&&!declared.has(s.name))fail('Declara '+s.name+' con su tipo antes de usarla.');
         if(s.type&&declared.has(s.name))fail('Ya declaraste '+s.name+'. Actualízala sin repetir el tipo.');
         if(s.type)declared.set(s.name,s.type);

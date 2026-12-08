@@ -1,10 +1,10 @@
-const version='1.0.0';
+const version='1.1.0';
 const cacheName='lumina-app-'+version;
 const resources=[
-  'index.html','aprender.html','curso.html','icon.svg','manifest.webmanifest',
+  'index.html','aprender.html','curso.html','logica.html','icon.svg','manifest.webmanifest',
   'assets/nunito.woff2','assets/plex.woff2',
   'app/style.css?v='+version,'app/main.js?v='+version,
-  'app/route.js','app/ui.js','app/play.js','app/engine.js','app/art.js','app/lesson.js','app/projects.js'
+  ...['route','ui','play','engine','art','lesson','projects','foundations'].map(name=>'app/'+name+'.js?v='+version)
 ];
 const url=path=>new URL(path,self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -24,6 +24,6 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET'||!request.url.startsWith(self.registration.scope))return;
   const path=request.url.slice(self.registration.scope.length).split('?')[0];
   let key=request;
-  if(request.mode==='navigate'&&['','index.html','curso.html','aprender.html'].includes(path))key=url('aprender.html');
+  if(request.mode==='navigate'&&['','index.html','curso.html','aprender.html','logica.html'].includes(path))key=url('aprender.html');
   event.respondWith(caches.open(cacheName).then(cache=>cache.match(key)).then(response=>response||fetch(request)));
 });

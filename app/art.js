@@ -141,3 +141,54 @@ export function animate(canvas,theme,face){
   draw(start);
   return ()=>{stop=true;};
 }
+
+// The three ice floes share Milo and the mountain palette with the coding lessons.
+export function animateTrail(canvas,positions,goal,face,grabbed){
+  canvas.width=W;canvas.height=H;
+  const c=canvas.getContext('2d'),{rect,disk,star}=pen(c);
+  c.imageSmoothingEnabled=false;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stopped=false,frame=0;
+  const begin=performance.now(),center=i=>38+70*i;
+  function draw(now){
+    if(stopped||!canvas.isConnected)return;
+    const ms=now-begin,t=Math.floor(ms/70)+17;
+    const end=positions.length-1,step=reduced?end:Math.min(end,ms/330);
+    const i=Math.floor(step),fraction=step-i;
+    const x=Math.round(center(positions[i])+(center(positions[i+1]??positions[i])-center(positions[i]))*fraction);
+    const jump=Math.round(14*Math.sin(Math.PI*fraction)),finished=step===end;
+    c.drawImage(backdrop(0),0,0);
+    rect(0,79,W,23,'#569ed2');
+    for(let n=0;n<50;n++)rect((n*53+Math.floor(t/3))%W,79+n*17%23,3+n%9,1,n%3?'#78c7e9':'#afebef');
+    for(let a=0;a<3;a++){
+      const px=center(a),active=a===positions.at(-1)&&finished;
+      rect(px-28,82,56,12,'#344684');rect(px-25,92,50,4,'#344684');
+      rect(px-27,82,54,9,active?'#977ae6':'#6baada');rect(px-23,88,46,6,active?'#8061d8':'#508ecd');
+      for(let j=0;j<5;j++)rect(px-24+j*10,84,5,3+j%3,active?'#cbb2ff':'#9fe4fb');
+      rect(px-31,78,62,6,'#d4f2ff');rect(px-28,76,56,5,'#fdfdff');
+      rect(px-15,76,23,2,active?'#e8dcff':'#ffffff');
+      if(positions.slice(0,i).includes(a)&&a!==positions[i])disk(px,79,4,2,'#9c92d8');
+    }
+    disk(x,79,22,3,'#b5b4e8');
+    if(goal!==null&&!(finished&&grabbed)){
+      const gx=center(goal),over=positions.at(-1)===goal&&finished;
+      const gy=(over?11:53)+Math.round(Math.sin(t*.17)*2);
+      const r=over?7:13;
+      if(!over)disk(gx,79,11,2,'#7fbee8');
+      for(let j=-r;j<=r;j++){
+        const half=Math.floor((r-Math.abs(j))*.76);
+        rect(gx-half-2,gy+j,half*2+5,1,'#125875');
+        rect(gx-half,gy+j,half*2+1,1,j<0?'#56ffdb':'#10c9ab');
+        rect(gx+1,gy+j,half,1,j<0?'#13d9b6':'#09a4a9');
+      }
+      rect(gx-2,gy-r-1,5,1,'#145975');rect(gx-2,gy+r+1,5,1,'#145975');
+      star(gx-Math.round(r/3),gy-3,'#ffffff');
+      star(gx+r+2,gy-6,'#fff4ba');star(gx-r-1,gy+4,'#f1ffff');
+    }
+    milo(c,x-32,20-jump-(t%44<20?1:0),2,finished?face:'idle',t);
+    if(finished&&face==='ok')for(let j=0;j<7;j++)star(x+(j%2?1:-1)*(13+j*3),8+((t+17*j)%55),'#ffe980');
+    if(!reduced)frame=requestAnimationFrame(draw);
+  }
+  draw(begin);
+  return ()=>{stopped=true;cancelAnimationFrame(frame);};
+}

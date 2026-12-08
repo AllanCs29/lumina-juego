@@ -15,6 +15,7 @@ const paths=[
 ];
 function solution(q){
   const d={...newDraft(q),choice:q.answer,text:q.answer||'',picks:q.words||[],phase:3};
+  if(q.kind==='trailPlan')d.picks=q.plan;
   if(q.kind==='grid')d.picks=paths[q.level];
   if(q.kind==='search'){
     d.picks=[];
@@ -61,7 +62,7 @@ let total=0;
 for(const lang of ['py','java','cpp']){
   for(let seed=0;seed<3;seed++){
     const state=empty(lang);
-    assert.equal(nextUnit({},'').id,'voz');
+    assert.equal(nextUnit({},'').id,'pasos');
     assert(!unlocked(byId('mapa'),{}));
     for(const u of units){
       state.visits[u.id]=seed;
@@ -69,7 +70,7 @@ for(const lang of ['py','java','cpp']){
         assert(!unlocked(byId('html'),state.done));
         assert(!unlocked(byId('csv'),state.done));
       }
-      if(u.section>=2)state.track=u.track;
+      if(u.specialty)state.track=u.track;
       assert.equal(nextUnit(state.done,state.track)?.id,u.id);
       assert(unlocked(u,state.done));
       start(state,u.id);
@@ -109,6 +110,24 @@ for(const lang of ['py','java','cpp']){
     assert.equal(before,state.xp);
   }
 }
+assert(!unlocked(byId('voz'),{}));assert(unlocked(byId('voz'),{},true));
+assert.deepEqual(run('mostrar "Nube"','pseudo').value,['Nube']);
+assert.deepEqual(run('LEER n\nGUARDAR n + 2 EN n\nMOSTRAR n','pseudo',{n:6}).value,[8]);
+assert(run('MOSTRAR n','pseudo',{n:6}).error);
+assert(run('SI 2 > 1 ENTONCES\nMOSTRAR "Sí"','pseudo').error);
+assert(run('SINO\nMOSTRAR "Sí"','pseudo').error);
+assert(run('MOSTRAR window.alert()','pseudo').error);
+assert(run('MOSTRAR "Ana"\nFIN SI','pseudo').error);
+const legacy=empty('cpp');delete legacy.revision;delete legacy.followBase;delete legacy.returning;
+start(legacy,'voz');solve(legacy);active(legacy).d.choice='"Nube"';submit(legacy);
+active(legacy).d.result.message='Anterior';
+const reopened=restore({getItem:()=>JSON.stringify(legacy)});
+assert(reopened.returning);assert.equal(reopened.lang,'cpp');
+assert.match(active(reopened).d.result.message,/comillas/);
+assert.equal(reopened.xp,10);assert.equal(active(reopened).d.attempts,1);
+start(reopened,'pasos');solve(reopened);start(reopened,'voz');
+assert.equal(active(reopened).s.at,1);assert.equal(active(reopened).d.choice,'"Nube"');
+assert.equal(reopened.xp,20);
 const state=empty();
 start(state,'voz');const {d,q}=active(state);d.choice=q.choices[1];submit(state);submit(state);
 assert.equal(d.attempts,2);assert.equal(state.practice['voz.0'].misses,2);

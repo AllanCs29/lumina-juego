@@ -211,3 +211,32 @@ code,pre,textarea{font-family:var(--mono);font-weight:500;font-variant-ligatures
 .task-list input{width:21px;height:21px;flex:none;accent-color:var(--purple);margin:1px 0 0}
 .task-list span{display:grid;gap:5px}
 .task-list input:checked+span strong{color:var(--green)}
+
+.resume-route{margin-top:14px;font-size:.95rem;gap:8px}
+.trail-scene{background:var(--night);border-radius:23px;overflow:hidden;margin-bottom:14px}
+.trail-scene .scene{display:block;width:100%;image-rendering:pixelated}
+.trail-labels,.plan-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.trail-labels{padding:7px 3px;color:#ccc8ef;align-items:center}
+.trail-labels span{justify-self:center;width:36px;font-weight:900;border-radius:10px;padding:4px 0}
+.trail-labels .on-ice{background:#b3f6e8;color:#135847}
+.trail-controls{gap:8px;flex-wrap:nowrap}
+.trail-controls .option{flex:1 1 0;min-height:58px;padding-inline:4px;font-size:clamp(.88rem,3.75vw,1.12rem)}
+.trail-controls .option:only-child,.trail-controls .option:first-child:nth-last-child(2),.trail-controls .option:first-child:nth-last-child(2)~button{font-size:1.07rem}
+.plan-slots,.given-plan{gap:6px;margin-top:15px}
+.given-plan{display:flex;justify-content:center;align-items:center}
+.plan-slots span,.given-plan span{display:grid;place-items:center;min-height:43px;border:2px dashed #ccc7ee;color:#6e6792;font-size:.85rem;border-radius:12px;font-weight:830;overflow-wrap:anywhere}
+.plan-slots .filled,.given-plan span{background:#eeeaff;border:1px solid #d6cfff;color:#4a39b7}
+.given-plan span{flex:1;font-size:.95rem}
+.opening-note{display:flex;align-items:flex-start;gap:10px;margin:28px auto 12px;max-width:340px;border-radius:16px;padding:14px 15px;font-size:.91rem;line-height:1.4;color:#554e86;background:#f0effe}
+.opening-note .ico{color:#6650d4}
+.example-pair{display:grid;grid-template-columns:minmax(0,1fr) 23px auto;gap:9px;align-items:center;margin:0 0 16px;padding:10px 13px;background:#efedff;border:1px solid #e1dcff;border-radius:16px;color:#332c69}
+.example-pair small{display:block;font-size:.76rem;font-weight:830;color:#5b5385;margin-bottom:4px}
+.example-pair code{display:block;font-size:.82rem;overflow-wrap:anywhere;line-height:1.35}
+.example-pair .ico{color:#7665c6}
+.example-pair strong{font-size:1rem}
+.pseudo-keys .key:first-child{flex:2.4}
+.handoff{display:grid;gap:12px;justify-items:center;margin-bottom:18px}
+.bridge-example{background:var(--night);padding:12px;text-align:center;color:#c5beff;width:100%;border-radius:15px}
+.bridge-example code{text-align:center}
+@media(max-width:360px){.fixed-lang{font-size:.75rem;padding:5px 8px}.trail-controls .option{font-size:.81rem}.plan-slots span{font-size:.75rem}.example-pair{padding:8px;gap:5px}.example-pair code{font-size:.75rem}}
+@media(max-height:720px){.opening-note{margin-top:17px}.contrast-lesson .lesson-heading{margin-top:4px;margin-bottom:12px}.contrast-lesson .scene-wrap{max-height:136px}.contrast-lesson .scene{object-fit:cover;object-position:center}}

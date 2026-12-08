@@ -1,6 +1,6 @@
-import {show,run,languages,signature} from './engine.js';
-import {portrait} from './art.js';
-import {describeInput,display} from './play.js';
+import {show,run,languages,signature} from './engine.js?v=1.1.0';
+import {portrait} from './art.js?v=1.1.0';
+import {describeInput,display} from './play.js?v=1.1.0';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;
@@ -52,11 +52,11 @@ export function picker(lang,change){
 }
 export function highlight(source){
   const code=el('code','syntax');
-  for(const item of source.split(/("(?:[^"\\]|\\.)*"|\b(?:print|return|if|else|while|int|String|double|def|static|True|False|true|false|cout|endl|len|System|out|println|and|or|not|void|class|public|using|namespace)\b|\b\d+(?:\.\d+)?\b|§)/g)){
+  for(const item of source.split(/("(?:[^"\\]|\\.)*"|\b(?:LEER|MOSTRAR|GUARDAR|EN|SI|SINO|ENTONCES|FIN|print|return|if|else|while|int|String|double|def|static|True|False|true|false|cout|endl|len|System|out|println|and|or|not|void|class|public|using|namespace)\b|\b\d+(?:\.\d+)?\b|§)/g)){
     if(!item)continue;
     if(item==='§'){code.append(el('span','hole','…'));continue;}
     let css='';
-    if(item[0]==='"')css='str';else if(/^\d/.test(item))css='num';else if(/^[a-zA-Z]+$/.test(item)&&/^(print|return|if|else|while|int|String|double|def|static|True|False|true|false|cout|endl|len|System|out|println|and|or|not|void|class|public|using|namespace)$/.test(item))css='keyword';
+    if(item[0]==='"')css='str';else if(/^\d/.test(item))css='num';else if(/^[a-zA-Z]+$/.test(item)&&/^(LEER|MOSTRAR|GUARDAR|EN|SI|SINO|ENTONCES|FIN|print|return|if|else|while|int|String|double|def|static|True|False|true|false|cout|endl|len|System|out|println|and|or|not|void|class|public|using|namespace)$/.test(item))css='keyword';
     code.append(el('span',css,item));
   }
   return code;
@@ -85,11 +85,11 @@ export function explainProgram(source,lang,cases=[[{},[]]],fn=false,index=0){
     if(!trace.length){body.append(el('p','note',report.error||'Completa el programa para ver el recorrido.'));return;}
     const step=trace[i],tree=el('div','flow-strip');
     tree.append(flowLabel(i?'Paso '+i:'Inicio','terminal'),el('span','flow-down','↓'));
-    const kind=step.op==='if'||step.op==='while'?'diamond':step.op==='print'||step.op==='return'?'io':'process';
-    tree.append(flowLabel(step.raw,kind),el('span','flow-down','↓'),flowLabel(step.detail,'terminal'));
+    const kind=step.op==='if'||step.op==='while'?'diamond':step.op==='read'||step.op==='print'||step.op==='return'?'io':'process';
+    tree.append(flowLabel(step.raw.replace(/^SI\s+(.+)\s+ENTONCES$/i,'¿$1?'),kind),el('span','flow-down','↓'),flowLabel(step.detail,'terminal'));
     body.append(el('p','eyebrow','Línea '+step.line+' · Paso '+(i+1)+' de '+trace.length),tree);
     const mem=describeInput(step.vars,lang);
-    body.append(el('div','memory',mem||'Memoria vacía'),el('p','trace-output','Pantalla · '+(step.out.length?display(step.out,lang):step.op==='return'?show(report.value,lang):'…')));
+    body.append(el('div','memory',mem||'Memoria vacía'),el('p','trace-output',step.op==='return'?'Devuelve · '+show(report.value,lang):'Pantalla · '+(step.out.length?display(step.out,lang):'…')));
     if(report.error&&i===trace.length-1)body.append(el('p','error',report.error));
     const controls=el('div','two-buttons');
     const prev=action('Atrás','secondary','back',()=>{i--;draw();},'trace-back');prev.disabled=i===0;
@@ -98,7 +98,7 @@ export function explainProgram(source,lang,cases=[[{},[]]],fn=false,index=0){
     const details=el('details','pseudo');details.append(el('summary','','Ver el recorrido en pseudocódigo'));
     const list=el('ol');
     for(const t of trace){
-      const text=t.op==='print'?'Mostrar '+show(t.out.at(-1),lang):t.op==='if'||t.op==='while'?'Evaluar '+t.raw.replace(/^(?:if|while)\s*/,'').replace(/[:{]$/,'')+' → '+t.detail:t.detail;
+      const text=t.op==='print'?'Mostrar '+show(t.out.at(-1),lang):t.op==='if'||t.op==='while'?'Evaluar '+t.raw.replace(/^(?:if|while|SI)\s*/i,'').replace(/[:{]$|\s+ENTONCES$/i,'')+' → '+t.detail:t.detail;
       list.append(el('li','',text));
     }
     details.append(list);body.append(details);
@@ -112,7 +112,9 @@ export function codeTools(input,lang){
     input.setRangeText(text,input.selectionStart,input.selectionEnd,'end');
     input.dispatchEvent(new Event('input',{bubbles:true}));
   };
-  for(const [text,value] of [['⇥','  '],['↵','\n'],['""','""'],['( )','()'],['[ ]','[]'],[lang==='py'?':':';',lang==='py'?':':';'],['=','=']]){
+  const keys=lang==='pseudo'?[['MOSTRAR','MOSTRAR '],['""','""'],['↵','\n'],['>=','>='],['+','+']]:[['⇥','  '],['↵','\n'],['""','""'],['( )','()'],['[ ]','[]'],[lang==='py'?':':';',lang==='py'?':':';'],['=','=']];
+  if(lang==='pseudo')line.classList.add('pseudo-keys');
+  for(const [text,value] of keys){
     const key=btn(text,'key',()=>{
       if(value==='\n'){
         const current=input.value.slice(0,input.selectionStart).split('\n').at(-1);
