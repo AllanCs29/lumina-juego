@@ -1,69 +1,153 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-for (const name of ['motor','codigo','programa','ruta','progreso']) await import('../curso-'+name+'.js');
-const {Motor:M,Codigo:C,Programa:W,Ruta:R,Progreso:P}=globalThis.Lumina;
-const langs=['python','java','cpp'];
-const shell=fs.readFileSync('index.html','utf8');
-assert.equal(shell,fs.readFileSync('curso.html','utf8'));
-const worker=fs.readFileSync('sw.js','utf8');
-for(const [,file] of shell.matchAll(/(?:src|href)="\.\/([^"?]+)\?v=0\.12\.0"/g)){assert.ok(fs.existsSync(file));assert.ok(worker.includes("'"+file+"'"));}
-assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest')).orientation,'portrait-primary');
-assert.equal(R.units.length,10);assert.equal(R.all.length,43);assert.equal(new Set(R.all.map(l=>l.id)).size,R.all.length);
-assert.ok(R.units.every(u=>u.lessons.at(-1).kind==='build'));assert.equal(R.all.at(-1).slots,null);
-let examples=0;
-for(const lang of langs){
- const s=P.fresh();
- for(const l of R.all){
-  const d=P.blank(l);
-  assert.equal(P.next(s).id,l.id);
-  assert.equal(P.grade(l,d,lang).ok,false,'La lección ya se resolvía sin jugar '+l.id);
-  for(const t of l.tests){
-   const r=M.simulate(l.program,t.en);assert.ok(P.passes(t,r),l.id+' '+r.error);examples++;
-   const src=C.source(l.program,lang,t.en);assert.ok(src.length>1);assert.ok(!src.includes('undefined'));
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {run,printLine} from '../app/engine.js';
+import {units,byId,lesson,unlocked,nextUnit,exerciseCount} from '../app/route.js';
+import {KEY,empty,restore,save,active,advance,check,newDraft,start,submit,resultAt,display,searchState} from '../app/play.js';
+import {readCsv,report,exportProject,csvExample} from '../app/projects.js';
+
+const paths=[
+ ['right','down','down','right'],
+ ['up','up','right','right'],
+ ['right','right','down','down']
+];
+function solution(q){
+  const d={...newDraft(q),choice:q.answer,text:q.answer||'',picks:q.words||[],phase:3};
+  if(q.kind==='grid')d.picks=paths[q.level];
+  if(q.kind==='search'){
+    d.picks=[];
+    while(d.picks.length<3&&!searchState(q,d.picks).found)d.picks.push(searchState(q,d.picks).center);
   }
-  if(l.kind==='tap')d.choice=l.at;
-  if(l.kind==='predict')d.choice=P.observed(P.sample(l,d),l.observe);
-  if(['fit','build'].includes(l.kind)){
-   for(const op of l.slots?l.slots.map(i=>l.program[i]):l.program)assert.ok(P.palette(l).includes(op));
-   d.lines=[...l.program];
+  return d;
+}
+function solve(state){
+  const {d,q}=active(state);
+  const {choice,text,picks,phase}=solution(q);
+  Object.assign(d,{choice,text,picks,phase});
+  const res=submit(state);
+  assert.equal(res.ok,true,q.prompt+' · '+res.message);
+  const xp=state.xp;submit(state);assert.equal(state.xp,xp);
+  advance(state);return res;
+}
+function native(gallery,lang){
+  const cwd=mkdtempSync(join(tmpdir(),'lumina-proyecto-'));
+  const runFile=(bin,argv)=>execFileSync(bin,argv,{cwd,encoding:'utf8',timeout:20000}).trim();
+  try{
+    for(const award of ['mensaje','envio','filtro']){
+      const sol=gallery[award],file=exportProject(sol);
+      writeFileSync(join(cwd,file.name),file.text);
+      const value=run(sol.source,lang,sol.input,!!sol.fn).value;
+      const expected=Array.isArray(value)?value.join('\n'):String(value);
+      if(lang==='cpp')runFile('g++',['-std=c++17',file.name,'-o','programa']);
+      const actual=lang==='cpp'?runFile(join(cwd,'programa'),[]):runFile(lang==='java'?'java':'python3',[file.name]);
+      assert.equal(actual,expected);
+    }
+    if(lang==='py'){
+      const file=exportProject(gallery.reporte);
+      writeFileSync(join(cwd,file.name),file.text);
+      writeFileSync(join(cwd,'ventas.csv'),csvExample+'\nJueves,ilegible');
+      for(const suffix of ['','_2']){
+        runFile('python3',[file.name,'ventas.csv']);
+        const result=readFileSync(join(cwd,'ventas_resumen'+suffix+'.csv'),'utf8');
+        assert.equal(result.replaceAll('\r',''),report(csvExample+'\nJueves,ilegible',gallery.reporte.source).csv);
+      }
+    }
+  }finally{rmSync(cwd,{recursive:true,force:true});}
+}
+
+let total=0;
+for(const lang of ['py','java','cpp']){
+  for(let seed=0;seed<3;seed++){
+    const state=empty(lang);
+    assert.equal(nextUnit({},'').id,'voz');
+    assert(!unlocked(byId('mapa'),{}));
+    for(const u of units){
+      state.visits[u.id]=seed;
+      if(!state.done.balance){
+        assert(!unlocked(byId('html'),state.done));
+        assert(!unlocked(byId('csv'),state.done));
+      }
+      if(u.section>=2)state.track=u.track;
+      assert.equal(nextUnit(state.done,state.track)?.id,u.id);
+      assert(unlocked(u,state.done));
+      start(state,u.id);
+      let n=0;
+      while(state.page==='lesson'){
+        const {q}=active(state);
+        assert(q.tip&&q.hint&&q.prompt);
+        const variant=lesson(u.id,lang,seed+1)[n];
+        assert.notDeepEqual(q,variant,'Sin variante para '+q.prompt);
+        if(q.kind==='predict'){
+          const r=resultAt(q,newDraft(q));
+          assert.equal(r.error,undefined,q.prompt);
+          assert.equal(display(r.value,q.lang).replaceAll(' · ',', '),q.answer,q.prompt);
+        }
+        if(q.choices){
+          assert.equal(new Set(q.choices).size,q.choices.length);
+          for(const choice of q.choices.filter(a=>a!==q.answer)){
+            assert.equal(check(q,{...newDraft(q),choice}).ok,false,q.prompt+' · '+choice);
+          }
+        }
+        if(q.words)assert.equal(new Set(q.words).size,q.words.length);
+        assert.equal(check(q,newDraft(q)).ok,false,'Respuesta inicial · '+q.prompt);
+        solve(state);n++;total++;
+        assert(n<=lesson(u.id,lang,seed).length);
+      }
+      assert.equal(n,lesson(u.id,lang,seed).length);
+      assert.equal(state.page,'summary');assert.equal(state.done[u.id],true);
+      if(u.id==='balance')assert.equal(nextUnit(state.done,''),undefined);
+    }
+    assert.equal(Object.keys(state.done).length,units.length);
+    assert.equal(state.xp,exerciseCount()*10);
+    assert.deepEqual(Object.keys(state.gallery),['mensaje','envio','filtro','habito','reporte']);
+    for(const v of Object.values(state.gallery))assert(exportProject(v).text.includes(v.source.split('\n')[0]));
+    if(!seed&&process.env.LUMINA_NATIVE==='1')native(state.gallery,lang);
+    const before=state.xp;
+    start(state,'voz');while(state.page==='lesson')solve(state);
+    assert.equal(before,state.xp);
   }
-  if(l.kind==='write')d.entry=l.program[l.at].slice(l.prefix.length);
-  if(l.kind==='code')d.typed[lang]=C.line(l.program[l.at],lang);
-  if(l.kind==='program')d.typed[lang]=W.body(l.program,lang,l.tests[0].en);
-  if(l.kind==='wire'){d.wire=true;assert.equal(P.grade(l,d,lang).ok,false);d.wire=false;}
-  const g=P.grade(l,d,lang);assert.ok(g.ok,l.id+' '+lang+' '+g.message);P.record(s,l,d,g);s.drafts[l.id]=d;
-  assert.equal(s.done[l.id],true);
- }
- assert.equal(P.next(s),undefined);
- const memory=new Map();const store={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
- assert.ok(P.save(store,s));const back=P.load(store);
- assert.equal(Object.keys(back.done).length,43);
- for(const l of R.all)assert.ok(P.grade(l,back.drafts[l.id],lang).ok,'Se perdió el borrador de '+l.id);
 }
-function run(body,en={}){return M.simulate(['inicio',...body,'fin'],en);}
-assert.deepEqual(run(['leer datos','mostrar largo(datos)','mostrar datos[0]'],{datos:[3,7]}).out,[2,3]);
-assert.match(run(['leer datos','mostrar datos[2]'],{datos:[]}).error,/posición/);
-assert.match(run(['mientras verdadero','cerrar ciclo']).error,/180/);
-assert.match(run(['mostrar sin_dato']).error,/vacía/);
-assert.match(run(['si 1','cerrar si']).error,/verdadero/);
-assert.match(run(['mostrar 1 + "1"']).error,/entero/);
-assert.match(run(['mostrar 4 % 0']).error,/divisor/);
-assert.deepEqual(run(['mostrar falso y sin_dato','mostrar verdadero o sin_dato','mostrar no 1 == 2']).out,[false,true,true]);
-assert.match(run(['mostrar globalThis.alert(1)']).error,/signo|Sobra/);
-assert.match(run(['sino']).error,/Sino/);
-assert.match(run(['funcion doble(x)','cerrar funcion','mostrar doble(2)']).error,/devolver/);
-assert.deepEqual(run(['funcion doble(x)','devolver x + x','cerrar funcion','x = 8','mostrar doble(2)','mostrar x']).out,[4,8]);
-const mission=R.all.find(l=>l.kind==='program');
-for(const lang of langs){
- const sample=W.body(mission.program,lang,mission.tests[0].en),wrong=sample.replace('>= 4','> 4');
- const d=P.blank(mission);d.typed[lang]=wrong;assert.equal(P.grade(mission,d,lang).ok,false);
- assert.throws(()=>W.parse(lang==='python'?'while 1 < 2:\nprint(1)':'while (1 < 2) {\n',lang));
- const alt=sample.replaceAll('listos','total').replaceAll(' >= 4',' > 3');d.typed[lang]=alt;assert.ok(P.grade(mission,d,lang).ok);
+const state=empty();
+start(state,'voz');const {d,q}=active(state);d.choice=q.choices[1];submit(state);submit(state);
+assert.equal(d.attempts,2);assert.equal(state.practice['voz.0'].misses,2);
+d.hint=true;
+const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
+assert(save(storage,state));assert(mem.has(KEY));
+const restored=restore(storage);
+assert.equal(active(restored).d.hint,true);
+assert.equal(solve(restored).retry,true);
+while(restored.page==='lesson'){
+  const a=active(restored);
+  if(a.item.again)assert.notEqual(a.q.answer,q.answer);
+  solve(restored);
 }
-assert.deepEqual(M.simulate(W.parse('i = 0\nif i > 1:\n  print(1)\nelse:\n  print(2)','python'),{datos:[]}).out,[2]);
-const old=JSON.stringify({learningLanguage:'cpp',radio:{cursor:9}});
-const map=new Map([[P.LEGACY,old]]);const storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
-const migrated=P.load(storage);assert.equal(migrated.lang,'cpp');assert.equal(migrated.known.length,3);assert.deepEqual(migrated.done,{});
-P.save(storage,migrated);assert.equal(map.get(P.LEGACY),old);
-map.set(P.KEY,'incompleto');assert.equal(P.load(storage).current,'u1r1');assert.equal(P.save(null,migrated),false);
-console.log(R.all.length+' retos · '+examples+' combinaciones de entrada/lenguaje · migración, trazas y guardado verificados.');
+assert.equal(restored.xp,50);assert.equal(restored.summary.count,6);assert.deepEqual(restored.practice,{});
+assert.deepEqual(restore({getItem:()=>'{'}),empty());
+assert.equal(save({setItem:()=>{throw Error('lleno');}},state),false);
+const exam=empty();
+start(exam,'caja');solve(exam);solve(exam);
+const before=active(exam);before.d.showExample=true;
+assert.equal(solve(exam).retry,true);assert(!exam.done.caja);
+assert.notEqual(active(exam).q.tip,before.q.tip);
+solve(exam);assert(exam.done.caja);
+const capstone=lesson('balance').at(-1);
+assert(!check(capstone,{text:'return 22'}).ok);
+assert(!check(capstone,{text:capstone.answer.replace('>=','>')}).ok);
+assert(!check(capstone,{text:capstone.answer.replace('i = i + 1','i = i')}).ok);
+assert.match(run('while True:\n  print(1)').error,/límite/);
+assert.match(run('print(datos[1])','py',{datos:[1]}).error,/posición/);
+assert(run('print(globalThis.alert())').error);
+assert(run('int n = "dos";','java').error);
+assert(run('n = 3;','cpp').error);
+assert.equal(run('print(2 + 3 * 4)').value[0],14);
+assert.equal(run(printLine('7 / 2','java'),'java').value[0],3);
+assert.equal(run('print(7 / 2)').value[0],3.5);
+assert.throws(()=>readCsv('dia,total\nlunes,40'));
+assert.deepEqual(readCsv('dia,importe\nLunes,80\nMartes,\n,3\n"A,B","-5"\nNivel,12"\nBlanco,1000001'),{data:[80,-5],skipped:[3,4,6,7]});
+const py=lesson('reporte').at(-1).answer;
+assert.equal(report(csvExample,py).total,95);
+assert.equal(report('dia,importe\n'+'Prueba,11\n'.repeat(5000),py).total,55000);
+assert.throws(()=>report('dia,importe\n'+'Prueba,11\n'.repeat(5001),py));
+console.log(units.length+' lecciones, '+exerciseCount()+' ejercicios y '+total+' soluciones verificadas. Progreso, repaso, dominio y exportaciones correctos.');

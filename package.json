@@ -1,0 +1,7 @@
+{
+  "name": "lumina-aprende",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {"test": "node tests/curso-modelo.mjs"}
+}
