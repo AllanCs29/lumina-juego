@@ -1,18 +1,17 @@
 {
   "id": "./",
-  "name": "Lúmina · Escuela de lógica",
+  "name": "Lúmina · Aprende programando",
   "short_name": "Lúmina",
-  "description": "Aprende programación construyendo y probando diagramas de flujo en las islas del norte.",
-  "start_url": "./curso.html",
+  "lang": "es-MX",
+  "start_url": "./aprender.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3e9",
-  "theme_color": "#152f3c",
-  "lang": "es-MX",
+  "theme_color": "#f9f9ff",
+  "background_color": "#f9f9ff",
   "orientation": "portrait-primary",
   "categories": [
-    "games",
-    "education"
+    "education",
+    "games"
   ],
   "icons": [
     {
