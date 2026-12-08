@@ -4,7 +4,8 @@ import http from 'node:http';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {lesson,byId,units,exerciseCount} from '../app/route.js';
-import {KEY,searchState} from '../app/play.js';
+import {orders} from '../app/foundations.js';
+import {KEY,searchState,empty,active,start,submit,advance} from '../app/play.js';
 import {exportProject} from '../app/projects.js';
 
 const pw=createRequire(import.meta.url)('playwright');
@@ -29,7 +30,10 @@ const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleF
 const page=await ctx.newPage();page.setDefaultTimeout(6500);
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 fs.mkdirSync('artifacts',{recursive:true});
-const shot=name=>page.screenshot({path:'artifacts/'+kind+'-'+name+'.png',animations:'disabled'});
+async function shot(name){
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+  await page.screenshot({path:'artifacts/'+kind+'-'+name+'.png',animations:'disabled'});
+}
 const $=s=>page.locator(s),action=name=>$('[data-action="'+name+'"]');
 async function press(locator){
   await locator.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
@@ -94,16 +98,35 @@ async function checkProject(state){
 async function solve(q,s,item){
   const i=item.index,first=s.id==='voz'&&!item.again;
   if(first&&i===0){
+    await tap('languages');await press($('[data-language="cpp"]'));
+    assert.equal(await $('#language').inputValue(),'cpp');await $('#language').selectOption('java');
     await press(await pick('choice',q.choices[1]));
     assert.equal(await $('.speech').innerText(),'Adiós');
     assert.equal(await action('hint').count(),0);
     await press(await pick('choice',q.choices[2]));await tap('hint');await $('.tip').waitFor();await shot('pista');
     await page.reload({waitUntil:'domcontentloaded'});await $('.tip').waitFor();assert.equal(await $('.speech').innerText(),'Gracias');
   }
+  if(q.quoteDemo){
+    assert.equal(await $('.example-pair strong').innerText(),q.examplePair[1]);
+    assert.equal(await action('trace').count(),0);
+    await shot('ejemplo-'+s.id);
+    if(!item.again){
+      await press(await pick('choice',q.choices[1]));
+      assert.match(await $('#feedback').innerText(),/comillas/);
+    }
+  }
+  if(s.id==='entradas'&&i===3)await shot('flujo-inicial');
+  if(s.id==='decidir'&&i===1)await shot('decision');
   if(q.choices){
     await press(await pick('choice',q.answer));
     if(['event','content','increment'].includes(q.preview)){
       await $('.test-control').waitFor();await press($('.demo-btn'));assert.equal(await $('.web-card output').innerText(),'1');
+    }
+  }else if(q.kind==='trailPlan'){
+    if(!item.again){await press($('[data-order="2"]'));await $('#feedback.incorrect').waitFor();await tap('undo');}
+    for(const [j,step] of q.plan.entries()){
+      await press($('[data-order="'+orders.indexOf(step)+'"]'));
+      if(j===0){await page.reload({waitUntil:'domcontentloaded'});await $('.plan-slots .filled').waitFor();await shot('plan');}
     }
   }else if(q.kind==='grid'){
     await shot('tablero-'+i);
@@ -140,6 +163,9 @@ async function solve(q,s,item){
       await tap('trace');assert(await $('.case-select').count());await $('.case-select').selectOption('1');
       await tap('trace-next');await tap('close');
     }
+    if(s.id==='mensajes'){
+      await press($('.pseudo-keys .key').first());assert.equal(await $('#source').inputValue(),'MOSTRAR ');
+    }
     await $('#source').fill(q.answer);await tap('run');
   }else if(q.kind==='webtest'){
     for(let n=0;n<q.goal;n++)await press($('.demo-btn'));
@@ -151,21 +177,41 @@ async function solve(q,s,item){
     await press($('.pseudo summary'));assert.match(await $('.pseudo li').first().innerText(),/Hola/);
     await tap('close');
   }
+  if(s.id==='entradas'&&q.flow){
+    await shot('flujo-resuelto');await tap('trace');await tap('trace-next');
+    assert.match(await $('.memory').innerText(),/puntos = 3/);await tap('close');
+  }
   if(q.loopFlow){assert.equal(await $('.flow-repeat').count(),1);await shot('diagrama');}
   if(s.id==='balance'&&q.kind==='write'&&!item.again)assert.equal((await current()).done.balance,undefined);
   await tap('continue');
 }
 try{
-  await page.goto(url+'aprender.html?v=1.0.0');await $('#task-title').waitFor();await page.evaluate(()=>document.fonts.ready);
-  await overflow();await shot('inicio');await tap('languages');await press($('[data-language="cpp"]'));
-  assert.equal(await $('#language').inputValue(),'cpp');await $('#language').selectOption('java');
+  where='Partida antigua de C++';
+  const old=empty('cpp');
+  start(old,'voz');active(old).d.choice='"Hola"';submit(old);advance(old);
+  active(old).d.choice='"Nube"';submit(old);
+  active(old).d.result.message='Explicación de la versión anterior';
+  delete old.revision;delete old.returning;delete old.followBase;
+  await page.goto(url+'index.html');await $('#task-title').waitFor();
+  await page.evaluate(([key,raw])=>localStorage.setItem(key,raw),[KEY,JSON.stringify(old)]);
+  await page.goto(url+'logica.html?v=1.1.0');await $('.trail-scene').waitFor();await tap('route');
+  await tap('alternate');assert.equal(await $('#language').inputValue(),'cpp');
+  assert.equal((await current()).xp,10);assert.match(await $('#feedback').innerText(),/comillas/);
+  await shot('nube-guardado');await press(await pick('choice','Nube'));await $('#feedback.correct').waitFor();
+  await page.evaluate(k=>localStorage.removeItem(k),KEY);
+  where='Partida nueva';
+  await page.goto(url+'logica.html?v=1.1.0');await $('.trail-scene').waitFor();await page.evaluate(()=>document.fonts.ready);
+  await overflow();await shot('inicio');
   await page.setViewportSize({width:320,height:658});await overflow();await shot('compacto');
-  await tap('route');await overflow();await press($('[data-unit="tipos"]'));await $('dialog[open]').waitFor();await tap('close');
+  await tap('route');await overflow();await press($('[data-unit="mensajes"]'));await $('dialog[open]').waitFor();await tap('close');
   await page.setViewportSize({width:390,height:844});await shot('mapa');await tap('start');
   while(count<exerciseCount()+12){
     const state=await current();
     if(state.page==='summary'){
       where='resumen '+state.summary.id;
+      if(state.summary.id==='decidir'){
+        await $('#language').selectOption('java');await shot('puente');
+      }
       await checkProject(state);await tap('next');
       if(state.summary.id==='reporte')break;
       continue;
@@ -191,16 +237,16 @@ try{
   assert(await $('.task-list input').first().isChecked());
   await tap('gallery');await tap('sandbox');await $('dialog textarea').fill('System.out.println(6 * 7);');
   assert.equal(await $('.console-out').innerText(),'42');await tap('close');
-  await tap('practice');await press($('.practice-row').first());await $('#task-title').waitFor();
+  await tap('practice');await press($('.practice-row').filter({hasText:'Tu primer programa'}).first());await $('#task-title').waitFor();
   await $('#language').selectOption('py');
   const bookmark=(await current()).key;
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const cache=await caches.open('lumina-app-1.0.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
-    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.0.0')};
+    const cache=await caches.open('lumina-app-1.1.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
+    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.1.0')};
   });
-  assert.equal(cached.files,16);assert.equal(cached.course,true);
+  assert.equal(cached.files,18);assert.equal(cached.course,true);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);

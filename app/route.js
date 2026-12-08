@@ -1,6 +1,7 @@
-import {languages,printLine,translate,convertExpr,show} from './engine.js';
+import {intro,foundations} from './foundations.js?v=1.1.0';
+import {languages,printLine,translate,convertExpr,show} from './engine.js?v=1.1.0';
 
-export const sections=[
+export const sections=[intro,
  {id:'logic',title:'Lógica de programación',summary:'Expresa una idea con instrucciones y decisiones.',units:[
   ['voz','Tu primer programa','Mostrar texto y construir una instrucción.','mensaje'],
   ['calculos','Texto o cálculo','Números, comillas, decimales y operaciones.'],
@@ -39,24 +40,28 @@ export const projects={
  habito:{name:'Mi hábito',file:'mi-habito',about:'Una aplicación web con meta, contador y guardado local.'},
  reporte:{name:'Resumen de ventas',file:'informe',about:'Convierte una tabla de movimientos en un informe descargable.'}
 };
-export const units=sections.flatMap((s,section)=>s.units.map(([id,title,summary,award,exam],index)=>({id,title,summary,award,exam:!!exam,section,track:s.id,index})));
+export const units=sections.flatMap((s,section)=>s.units.map(([id,title,summary,award,exam],index)=>({
+  id,title,summary,award,exam:!!exam,section,track:s.id,index,intro:s.id==='base',
+  specialty:['web','data'].includes(s.id),theme:Math.max(0,section-1),
+  previous:s.units[index-1]?.[0]||({logic:'decidir',algo:'caja',web:'balance',data:'balance'})[s.id]
+})));
 export const byId=id=>units.find(u=>u.id===id);
-export function unlocked(u,done){
-  if(!u)return false;
-  if(done[u.id])return true;
-  const prev=sections[u.section].units[u.index-1];
-  if(prev)return !!done[prev[0]];
-  return u.section===0||!!done[u.section===1?'caja':'balance'];
+export function unlocked(u,done,returning=false){
+  return !!u&&(!u.previous||!!done[u.id]||!!done[u.previous]||(returning&&u.id==='voz'));
 }
-export function nextUnit(done,track){
-  return units.find(u=>!done[u.id]&&(u.section<2||u.track===track)&&unlocked(u,done));
+export function nextUnit(done,track,skipIntro=false){
+  return units.find(u=>!done[u.id]&&!(skipIntro&&u.intro)&&(!u.specialty||u.track===track)&&unlocked(u,done,skipIntro));
 }
-export function currentLang(u,selected){return u.track==='web'?'web':u.track==='data'?'py':selected;}
-export function languageLabel(u,lang){return u.track==='web'?({html:'HTML',css:'CSS',eventos:'JavaScript',habito:'Web'})[u.id]:languages[currentLang(u,lang)];}
+export function currentLang(u,selected){return u.intro?'pseudo':u.track==='web'?'web':u.track==='data'?'py':selected;}
+export function languageLabel(u,lang){
+  if(u.intro)return u.id==='pasos'?'Lógica':'Pseudocódigo';
+  return u.track==='web'?({html:'HTML',css:'CSS',eventos:'JavaScript',habito:'Web'})[u.id]:languages[currentLang(u,lang)];
+}
 const stdout=(...results)=>[[{},results]];
 const single=(arr,key,fn)=>arr.map(n=>[{[key]:n},fn(n)]);
 const placeholder='§';
 export function lesson(id,selected='py',seed=0){
+  if(byId(id)?.intro)return foundations(id,seed);
   const unit=byId(id),l=currentLang(unit,selected),variant=seed%3,other=seed%2;
   const a=2+variant,b=3+variant,limit=5+variant,names=['Nube','Río','Sol'],word=names[variant];
   const print=expr=>printLine(expr,l),tr=(s,i={})=>translate(s,l,i),ex=x=>convertExpr(x,l);
@@ -106,15 +111,16 @@ export function lesson(id,selected='py',seed=0){
   const checkData=[[20,-5,30],[],[5,0,-1],[25,26],[-2,-3],[8,10,7,50],[cut-1,cut,cut+1],[cut,cut,-cut]].map(datos=>[{datos},datos.reduce((s,n)=>n>=cut?s+n:s,0)]);
   switch(id){
     case 'voz':return [
-      piece('Haz que Milo diga «'+greet+'»','Programar es darle instrucciones a una computadora. '+output+' muestra un mensaje. Toca la pieza que falta.','print(§)',[text,'"Adiós"','"Gracias"'],stdout(greet),'Elige el texto que coincide con el saludo. Las comillas señalan dónde empieza y termina el mensaje.',{explain:'Las comillas indican que hay texto. Milo muestra lo que está dentro.'}),
-      predict('¿Qué dirá Milo?','Lee el texto entre las comillas. El nombre de la orden le dice a la máquina qué hacer.','print('+msg+')',[word,msg,output],'Las comillas delimitan el mensaje y se quedan en el código.'),
+      piece('Haz que Milo diga «'+greet+'»','En pseudocódigo usaste MOSTRAR. En '+languages[l]+' usamos '+output+'. Toca el texto que completa la instrucción.','print(§)',[text,'"Adiós"','"Gracias"'],stdout(greet),'Elige el texto que coincide con el saludo. Las comillas señalan dónde empieza y termina el mensaje.',{explain:'Las comillas indican que hay texto. Milo muestra lo que está dentro.'}),
+      {...predict('¿Qué dirá Milo?','Ahora elige lo que aparece en pantalla. Las comillas marcan el texto en el código. Milo solo dice lo que va dentro.','print('+msg+')',[word,msg,output],'Elige solo las letras que se ven en el globo.'),quoteDemo:true,examplePair:[print('"Luz"'),'Luz']},
+
       build('Arma el saludo «'+first+'»','Toca las piezas en orden. Puedes tocar la última para quitarla o arrastrar para cambiar el orden.',[start[0],'"'+first+'"',start[1]],'',stdout(first),'Primero la orden de salida, después el mensaje entre comillas y al final el cierre.'),
       write('Cambia el mensaje a «'+word+'»','Prueba a cambiar solo lo que está entre comillas. Verás el resultado mientras escribes.','print('+msg+')',stdout(word),'Reemplaza el saludo que está dentro de las comillas por '+word+'.',{initial:print(text),example:print('"Sol"')}),
       write('Escribe tu primer programa','Muestra «'+first+'» y debajo «'+word+'». Una instrucción por línea. '+statementTip,twoLines,stdout(first,word),'Escribe dos órdenes de salida. La primera imprime el saludo y la segunda el nombre.',{example:print('"Aprendo"')+'\n'+print('"a programar"'),lines:3,project:'mensaje'})
     ];
     case 'calculos':return [
       piece('Consigue '+(a+b)+' puntos','Sin comillas la máquina calcula. Con comillas muestra los símbolos tal como están.','print(§)',[a+' + '+b,'"'+a+' + '+b+'"',a+' * '+b],stdout(a+b),'Usa el signo + y deja los números fuera de las comillas.'),
-      predict('¿Texto o resultado?','Las comillas sirven incluso cuando el texto parece una operación.','print("'+b+' * 2")',[b+' * 2',b*2,b+2],'Entre comillas todo es texto. El signo * representa una multiplicación fuera de ellas.'),
+      {...predict('¿Texto o resultado?','Esta vez mira los signos. Entre comillas, la operación aparece escrita. Fuera de ellas, se calcula.','print("'+b+' * 2")',[b+' * 2',b*2,b+2],'Entre comillas todo es texto. El signo * representa una multiplicación fuera de ellas.'),examplePair:[print('"8 + 1"'),'8 + 1']},
       piece('Cobra '+a+' boletos de 8','Para obtener el total puedes multiplicar con *. Un entero es un número sin parte decimal.','print(§)',[a+' * 8','8 + '+a,'"8"'],stdout(a*8),'Cada boleto vale 8. Repite ese valor '+a+' veces.'),
       piece('Suma medio litro a '+a+' litros','Para cantidades con fracción usa un número decimal. En el código se escribe con punto.','print(§)',[a+' + 0.5',a+' + 5','"'+a+'.5"'],stdout(a+0.5),'Necesitas una cantidad numérica. Medio litro se escribe 0.5.'),
       write('Calcula el precio del pedido','Cada caja vale '+b+' y hay '+a+' cajas. Suma 4 de envío. Escribe una operación dentro de la instrucción de salida.','print('+a+' * '+b+' + 4)',stdout(a*b+4),'Primero multiplica el precio por la cantidad. Fuera del producto, suma el envío.',{initial:print(a+' + '+b),example:print('2 * 3 + 1')})
@@ -123,7 +129,7 @@ export function lesson(id,selected='py',seed=0){
       piece('Guarda '+b+' en monedas','Una variable es como una caja con nombre. El signo = guarda el valor de la derecha en la caja de la izquierda.'+(l==='py'?'':' int declara una caja para enteros.'),'monedas = §\nprint(monedas)',[String(b),String(a),'0'],stdout(b),'Mira el nombre monedas. Primero guarda el número que vas a mostrar.'),
       predict('Mira dentro de la caja','Al cambiar un valor, el anterior se sustituye. Lee las líneas de arriba abajo.','vidas = '+b+'\nvidas = vidas - 1\nprint(vidas)',[b-1,b,b+1],'Se resta una vida al número que había en la caja.'),
       build('Duplica la energía y muéstrala','Una instrucción puede usar un valor guardado por la anterior.',tr('energia = '+a+'\nenergia = energia * 2\nprint(energia)').split('\n'),'\n',stdout(a*2),'Primero crea la variable, luego actualiza su valor y al final muestra el resultado.'),
-      piece('Muestra el valor, no el nombre','Sin comillas usamos el contenido de una variable. Entre comillas escribimos una palabra.','puntos = '+b+'\nprint(§)',['puntos','"puntos"','0'],stdout(b),'Elige puntos sin comillas.'),
+      piece('Muestra el valor de la caja','Ahora elige qué escribir en el código. Sin comillas se usa el contenido de una variable. Entre comillas se muestra su nombre como texto.','puntos = '+b+'\nprint(§)',['puntos','"puntos"','0'],stdout(b),'Elige puntos sin comillas.',{box:'puntos',explain:'Se mostró el número guardado en puntos. Si escribes "puntos", aparece la palabra.'}),
       write('Repara el contador','A Milo le quedan '+b+' llaves y encuentra 2 más. Actualiza llaves para que muestre el total.','llaves = '+b+'\nllaves = llaves + 2\nprint(llaves)',stdout(b+2),'El número inicial ya está guardado. En la segunda línea suma lo que encontró.',{initial:tr('llaves = '+b+'\nllaves = llaves - 2\nprint(llaves)'),lines:4})
     ];
     case 'tipos':{
@@ -146,7 +152,7 @@ export function lesson(id,selected='py',seed=0){
     ];
     case 'funciones':return [
       piece('Devuelve el doble','Una función es una receta con nombre. Recibe un dato y return devuelve un resultado para usarlo en otra parte.','return §',['x * 2','x + 2','x'],single([b,0,9],'x',n=>n*2),'Multiplica el parámetro x por 2. Debe servir con cualquier entrada.',{fn:'doble'}),
-      predict('¿Cuánto cobra la función?','El parámetro recibe el valor de la entrada. Sustituye el nombre por ese valor para seguir el cálculo.','return kilos * 3 + 1',[b*3+1,b*3,b+1],'Multiplica kilos por 3 y suma 1 de empaque.',{kilos:b}),
+      predict('¿Cuánto cobra la función?','Ahora busca lo que return entrega a quien llamó a la función. Ese valor puede usarse en otra operación sin aparecer en pantalla. Sustituye kilos por la entrada.','return kilos * 3 + 1',[b*3+1,b*3,b+1],'Multiplica kilos por 3 y suma 1 de empaque.',{kilos:b}),
       piece('Pide los dos permisos','Con '+logicAnd+' las dos condiciones tienen que cumplirse. El número 1 indica un permiso activo.','if luz == 1 § radio == 1:\n  return 1\nreturn 0',['and','or'],[[{luz:1-other,radio:other},0],[{luz:1,radio:1},1],[{luz:other,radio:1-other},0]],'Si falta uno de los dos permisos, el otro por sí solo es insuficiente.',{fn:'permiso'}),
       write('Calcula un precio variable','Tu función recibe unidades. Cobra '+b+' por cada una y añade 2 de empaque. Devuelve el precio final.','return unidades * '+b+' + 2',single([a,1,0,9],'unidades',n=>n*b+2),'Multiplica unidades por el precio y añade 2. Usa return para entregar el total.',{fn:'precio',example:tr('return unidades + 1')})
     ];
@@ -168,14 +174,14 @@ export function lesson(id,selected='py',seed=0){
       write('Cuenta hacia atrás','Muestra todos los números desde n hasta 1, uno por línea. Cuando n vale cero, la pantalla queda vacía.','while n > 0:\n  print(n)\n  n = n - 1',single([b,0,1,6],'n',n=>Array.from({length:n},(_,i)=>n-i)),'Muestra n antes de restar 1. La condición termina al llegar a cero.',{initial:tr('while n >= 0:\n  print(n)\n  n = n - 1',{n:b}),lines:5})
     ];
     case 'lista':return [
-      predict('Encuentra la primera casilla','Una lista guarda valores en orden. El índice entre corchetes elige una posición. Se empieza a contar en 0.','print(datos[0])',[a,b,9],'La casilla 0 es la primera de la izquierda.',{datos:[a,b,9]}),
+      predict('Encuentra la primera casilla','Los corchetes indican una posición. La primera es 0. Aquí elige el dato guardado en esa posición.','print(datos[0])',[a,b,9],'La casilla 0 es la primera de la izquierda.',{datos:[a,b,9]}),
       piece('Lee la última medición',count+' cuenta las casillas. Si hay tres, sus posiciones son 0, 1 y 2.','return datos[§]',['len(datos) - 1','len(datos)','0'],[[{datos:[2,8,b]},b],[{datos:[9]},9],[{datos:[5,1]},1]],'Resta uno al tamaño antes de elegir la casilla.',{fn:'ultimo'}),
       piece('Recorre sin salirte','Usa el contador como índice. Una lista vacía debe saltarse todas las vueltas.','i = 0\nwhile i § len(datos):\n  print(datos[i])\n  i = i + 1',['<','<=','>'],[[{datos:[b,a,8]},[b,a,8]],[{datos:[]},[]]],'El índice válido más alto siempre es menor que el tamaño.'),
       write('Muestra cada dato duplicado','Repara la línea que envía cada elemento a la pantalla. Con una lista vacía, guarda silencio.','i = 0\nwhile i < len(datos):\n  print(datos[i] * 2)\n  i = i + 1',[[b,1],[2,-4,0],[]].map(datos=>[{datos},datos.map(n=>n*2)]),'Usa el índice para obtener el dato antes de multiplicar.',{initial:tr('i = 0\nwhile i < len(datos):\n  print(i * 2)\n  i = i + 1'),lines:6})
     ];
     case 'suma':return [
       piece('Recuerda lo que llevas','Un acumulador conserva el total anterior y añade el dato de la vuelta actual.',countBody.replace('total + datos[i]','§'),['total + datos[i]','datos[i]','total + i'],sumCases,'Suma el valor de la casilla, no su posición.',{fn:'suma'}),
-      predict('¿Qué regresa la búsqueda?','return termina la función al encontrar una respuesta. Si recorre todo sin encontrarla, puede devolver un valor especial.','i = 0\nwhile i < len(datos):\n  if datos[i] == '+b+':\n    return i\n  i = i + 1\nreturn -1',[1,0,-1],'El dato buscado está en la segunda posición. Los índices empiezan en 0.',{datos:[a,b,b,9]}),
+      predict('¿Qué regresa la búsqueda?','Ahora busca la posición del dato. La función devuelve i en cuanto encuentra una coincidencia. Si llega al final, devuelve −1.','i = 0\nwhile i < len(datos):\n  if datos[i] == '+b+':\n    return i\n  i = i + 1\nreturn -1',[1,0,-1],'El dato buscado está en la segunda posición. Los índices empiezan en 0.',{datos:[a,b,b,9]}),
       piece('Cuenta solo los positivos','Una condición dentro del ciclo decide cuándo aumentar el contador. El índice avanza en todas las vueltas.','i = 0\ntotal = 0\nwhile i < len(datos):\n  if datos[i] > 0:\n    total = total + §\n  i = i + 1\nreturn total',['1','datos[i]','i'],[[{datos:[0,b,-3,7]},2],[{datos:[]},0],[{datos:[5]},1]],'Cuenta una coincidencia por cada valor positivo.',{fn:'positivos'}),
       write('Suma solo los negativos','Corrige el filtro para sumar únicamente los números menores que cero.','i = 0\ntotal = 0\nwhile i < len(datos):\n  if datos[i] < 0:\n    total = total + datos[i]\n  i = i + 1\nreturn total',[[0,-b,7],[],[-2,-4],[1]].map(datos=>[{datos},datos.filter(n=>n<0).reduce((s,n)=>s+n,0)]),'Pregunta por datos[i] dentro del ciclo. Mantén el avance de i fuera de la condición.',{initial:tr('i = 0\ntotal = 0\nwhile i < len(datos):\n  if datos[i] > 0:\n    total = total + datos[i]\n  i = i + 1\nreturn total'),fn:'gastos',lines:9})
     ];

@@ -1,14 +1,20 @@
-import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js';
-import {lessonScreen} from './lesson.js';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js';
-import {restore,save,active,start,dayKey,streak,display} from './play.js';
-import {languages,run,show,completeSource,printLine} from './engine.js';
-import {exportProject,report,csvExample,download} from './projects.js';
-import {animate} from './art.js';
+import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.1.0';
+import {lessonScreen} from './lesson.js?v=1.1.0';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.1.0';
+import {restore,save,active,start,dayKey,streak,display} from './play.js?v=1.1.0';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.1.0';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.1.0';
+import {animate} from './art.js?v=1.1.0';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}
 const state=restore(storage);
+const nextLesson=()=>nextUnit(state.done,state.track,state.returning&&!state.followBase);
+const available=unit=>unlocked(unit,state.done,state.returning);
+// A new direct link can introduce the extra unit once without replacing older drafts.
+if(location.pathname.endsWith('/logica.html')&&state.returning&&!state.done.pasos&&!state.sessions.pasos){
+  start(state,'pasos');
+}
 let closeArt=()=>{},audioContext;
 const persist=()=>{document.getElementById('warning').hidden=save(storage,state);};
 function click(kind){
@@ -26,8 +32,8 @@ function click(kind){
 function go(page){state.page=page;click();persist();render();}
 function changeLang(value){state.lang=value;persist();render(false);}
 function enter(unit,index){
-  if(!unlocked(unit,state.done))return;
-  if(unit.section>=2)state.track=unit.track;
+  if(!available(unit))return;
+  if(unit.specialty)state.track=unit.track;
   start(state,unit.id,index);click();persist();render();
 }
 function header(){
@@ -53,8 +59,7 @@ function nav(){
 }
 function infoCard(u){
   const {body}=modal(u.title);
-  const prior=sections[u.section].units[u.index-1];
-  const requirement=prior?prior[1]:u.section===1?'Prueba de lógica':'Prueba de algoritmos';
+  const requirement=byId(u.previous)?.title;
   body.append(el('p','lead',u.summary),el('p','note','Para desbloquearla completa «'+requirement+'».'));
   const list=el('ul','preview-list');
   for(const q of lesson(u.id,state.lang))list.append(el('li','',q.prompt));
@@ -65,7 +70,7 @@ function chooseTrack(track){
   state.track=track;go('home');
 }
 function trackCards(container){
-  for(const section of sections.slice(2)){
+  for(const section of sections.filter(s=>['web','data'].includes(s.id))){
     const ready=!!state.done.balance,selected=section.id===state.track;
     const card=el('article','career '+section.id+(selected?' selected':''));
     const head=el('div','career-title');
@@ -113,7 +118,7 @@ function portfolioCard(track){
 }
 function home(){
   header();
-  const body=el('div','page-body'),u=nextUnit(state.done,state.track);
+  const body=el('div','page-body'),u=nextLesson();
   const hero=el('section','route-hero'),text=el('div','hero-copy');
   const count=state.days[dayKey()]||0,days=streak(state);
   text.append(el('span','eyebrow','Hoy · '+count+(count===1?' ejercicio':' ejercicios')+' · '+days+(days===1?' día':' días')+' de racha'));
@@ -125,22 +130,30 @@ function home(){
     hero.append(text,primary('Explorar especialidades',()=>go('choice'),'specialties'));
   }
   body.append(hero);
+  if(state.returning&&!state.done.decidir){
+    const alternative=nextUnit(state.done,state.track,!!u?.intro);
+    if(alternative&&alternative.id!==u?.id){
+      const caption=alternative.intro?'Antes del código · ':'Retomar · ';
+      body.append(action(caption+alternative.title,'secondary resume-route',alternative.intro?'book':'play',()=>enter(alternative),'alternate'));
+    }
+  }
   const label=el('div','section-heading');label.append(el('h2','','Mi ruta'),picker(state.lang,changeLang));body.append(label);
-  for(const [i,section] of sections.entries()){
-    if(i>1&&section.id!==state.track)continue;
+  for(const section of sections){
+    const specialty=['web','data'].includes(section.id);
+    if(specialty&&section.id!==state.track)continue;
     const members=units.filter(x=>x.track===section.id),completed=members.filter(x=>state.done[x.id]).length;
     const group=el('details','route-group');group.open=u?.track===section.id||(!u&&state.track===section.id);
     const cap=el('summary','route-caption');cap.append(el('strong','',section.title),el('span','',completed+' / '+members.length),icon('down'));
     group.append(cap);
     for(const item of members){
-      const passed=!!state.done[item.id],allowed=unlocked(item,state.done);
+      const passed=!!state.done[item.id],allowed=available(item);
       const entry=btn('','unit '+(passed?'done':allowed?'next':'locked'),()=>allowed?enter(item):infoCard(item));entry.dataset.unit=item.id;
       const mark=el('i');mark.append(icon(passed?'check':!allowed?'lock':item.exam?'flag':'play'));
       const copy=el('span','unit-copy');copy.append(el('b','',item.title),el('small','',item.exam?'Prueba de dominio':lesson(item.id,state.lang).length+' ejercicios · '+languageLabel(item,state.lang)));
       entry.append(mark,copy);if(item.award)entry.append(icon('lab'));group.append(entry);
     }
     body.append(group);
-    if(i>1&&completed===members.length)body.append(portfolioCard(section.id));
+    if(specialty&&completed===members.length)body.append(portfolioCard(section.id));
   }
   const specialties=el('div','section-heading');specialties.append(el('h2','','Especialidades'));
   if(state.done.balance)specialties.append(btn('Elegir','text-button',()=>go('choice'),'specialties'));body.append(specialties);
@@ -161,7 +174,7 @@ function practice(){
   }
   const done=units.filter(u=>state.done[u.id]);
   if(!done.length&&!difficult.length){
-    const p=el('div','empty');p.append(avatar('idle'),el('h3','','Tu primera práctica te espera'),el('p','','Al completar una lección podrás repetirla con nuevas entradas.'),primary('Empezar',()=>enter(byId('voz')),'start'));body.append(p);
+    const p=el('div','empty');p.append(avatar('idle'),el('h3','','Tu primera práctica te espera'),el('p','','Al completar una lección podrás repetirla con nuevas entradas.'),primary('Empezar',()=>enter(nextLesson()||byId('pasos')),'start'));body.append(p);
   }else if(done.length){
     body.append(el('h2','group-title','Lecciones que ya resolviste'));
     for(const u of done)body.append(action(u.title,'practice-row','check',()=>enter(u)));
@@ -177,7 +190,7 @@ function gallery(){
     const card=el('article','project'+(solved?' complete':''));
     const mark=el('span','project-icon');mark.append(icon(solved?'code':'lock'));
     const details=el('div');details.append(el('h3','',item.name),el('p','',item.about));
-    const link=btn(solved?'Abrir proyecto →':'En «'+unit.title+'»','text-button',()=>solved?openProject(id):unlocked(unit,state.done)?enter(unit):infoCard(unit));
+    const link=btn(solved?'Abrir proyecto →':'En «'+unit.title+'»','text-button',()=>solved?openProject(id):available(unit)?enter(unit):infoCard(unit));
     link.dataset.project=id;details.append(link);card.append(mark,details);body.append(card);
   }
   app.append(body);nav();
@@ -264,7 +277,7 @@ function choice(){
 }
 function summary(){
   const rec=state.summary;if(!rec){go('home');return;}
-  const unit=byId(rec.id),next=nextUnit(state.done,state.track);
+  const unit=byId(rec.id),next=nextLesson();
   const screen=el('section','summary-page'),stage=el('div','scene-wrap');
   const canvas=el('canvas','scene');stage.append(canvas,el('span','speech','¡Vamos!'));
   screen.append(stage,el('span','eyebrow',rec.practice?'Repaso completado':unit.exam?'Prueba superada':'Lección completada'),el('h1','',unit.title));
@@ -275,13 +288,20 @@ function summary(){
     const prize=el('article','prize');prize.append(icon('lab'),el('strong','',projects[unit.award].name),el('p','',projects[unit.award].about),btn('Abrir mi proyecto','text-button',()=>openProject(unit.award),'open-project'));
     screen.append(prize);
   }
+  if(unit.id==='decidir'&&rec.first&&next?.id==='voz'){
+    const bridge=el('div','handoff');
+    bridge.append(el('p','note','Ya escribiste un plan con palabras. Elige cómo quieres escribir la misma idea en código.'),picker(state.lang,changeLang));
+    const pair=el('div','bridge-example');
+    pair.append(highlight('MOSTRAR "Hola"'),el('span','','↓'),highlight(printLine('"Hola"',state.lang)));
+    bridge.append(pair);screen.append(bridge);
+  }
   if(unit.id==='caja'&&rec.first)screen.append(el('p','note','Ya puedes avanzar a diseño de algoritmos.'));
   if(unit.id==='balance'&&rec.first)screen.append(el('p','note','Ya puedes elegir entre desarrollo web y automatización de datos.'));
   const choose=unit.id==='balance'&&!rec.practice;
   screen.append(primary(choose?'Elegir especialidad':next&&rec.first?'Siguiente lección':'Ver mi ruta',()=>{
     if(choose)go('choice');else if(next&&rec.first)enter(next);else go('home');
   },'next'),action('Mi ruta','text-button','route',()=>go('home'),'route'));
-  app.append(screen);closeArt=animate(canvas,unit.section,'ok');
+  app.append(screen);closeArt=animate(canvas,unit.theme,'ok');
 }
 function render(reset=true){
   closeArt();app.replaceChildren();app.dataset.page=state.page;

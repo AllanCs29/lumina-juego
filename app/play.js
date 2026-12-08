@@ -1,16 +1,31 @@
-import {run,show} from './engine.js';
-import {byId,lesson,matrix} from './route.js';
+import {trailResult} from './foundations.js?v=1.1.0';
+import {run,show} from './engine.js?v=1.1.0';
+import {byId,lesson,matrix} from './route.js?v=1.1.0';
 
 export const KEY='lumina.aprende.1';
 export const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
 export function empty(lang='py'){
-  return {lang,active:'voz',page:'lesson',track:'',sessions:{},done:{},gallery:{},practice:{},xp:0,days:{},visits:{},sound:false};
+  return {lang,revision:2,returning:false,followBase:true,active:'pasos',page:'lesson',track:'',sessions:{},done:{},gallery:{},practice:{},xp:0,days:{},visits:{},sound:false};
 }
 export function restore(storage){
   try{
     const obj=JSON.parse(storage?.getItem(KEY)||'null');
     if(obj&&['py','cpp','java'].includes(obj.lang)&&obj.done&&obj.sessions&&byId(obj.active)){
       const state={...empty(),...obj};
+      if(!obj.revision){
+        state.returning=true;state.followBase=false;
+        // Rebuild old feedback without grading again, preserving points and attempts.
+        for(const session of Object.values(state.sessions)){
+          if(session.id!=='voz')continue;
+          for(const [slot,draft] of Object.entries(session.drafts)){
+            const [at,lang]=slot.split('-'),item=session.items[Number(at)];
+            if(item?.index===1&&draft.result&&draft.choice){
+              const q=lesson('voz',lang,item.seed)[1];
+              draft.result.message=check(q,draft).message;
+            }
+          }
+        }
+      }
       if(!['lesson','home','practice','gallery','summary','choice'].includes(state.page))state.page='home';
       return state;
     }
@@ -59,6 +74,7 @@ export function start(state,id,reviewIndex){
   if(!u)return;
   state.active=id;state.page='lesson';
   const single=Number.isInteger(reviewIndex),key=single?id+'-practice':id;
+  if(!single)state.followBase=u.intro;
   state.key=key;
   if(single||!state.sessions[key]){
     const seed=state.visits[id]||0;
@@ -76,6 +92,8 @@ export function active(state){
   return {s,item,unit,q,d};
 }
 export function program(q,d){
+  if(q.kind==='trailPlan')return d.picks.join(' · ');
+  if(q.kind==='trail')return q.code||d.choice;
   if(q.kind==='piece'||q.kind==='visual')return q.base.split('§').join(d.choice||'§');
   if(q.kind==='build')return d.picks.join(q.sep);
   if(q.kind==='predict'||q.kind==='choose')return q.code;
@@ -101,6 +119,8 @@ function checkProgram(q,d){
     if(JSON.stringify(r.value)!==JSON.stringify(expected)){
       let message='Se esperaba '+display(expected,q.lang)+' y obtuviste '+display(r.value,q.lang)+'.';
       if(display(expected,q.lang)===display(r.value,q.lang))message='El contenido se ve igual, pero cambia el tipo. Revisa si necesitas texto o un número.';
+      else if(q.box&&q.kind==='piece')message=d.choice==='"'+q.box+'"'?'Con comillas le pides a Milo repetir la palabra «'+q.box+'». Usa la caja sin comillas para leer su contenido.':'Esa opción muestra un valor fijo. Usa el nombre de la caja para leer su contenido.';
+      else if(q.kind==='piece'&&d.choice.startsWith('"')&&typeof expected[0]==='number')message='Entre comillas la operación se muestra como texto. Para obtener un número, deja que la máquina haga la cuenta.';
       else if(q.cases.length===1&&q.kind==='piece')message='Tu instrucción muestra «'+display(r.value,q.lang)+'». Busca «'+display(expected,q.lang)+'» y prueba otra pieza.';
       else if(q.kind==='build')message='El orden cambió el resultado. Mira qué instrucción se ejecutó primero.';
       return fail(message,{caseAt:i,context});
@@ -112,6 +132,17 @@ export function isIncrement(source){
   return /^(?:veces\s*\+\+|\+\+\s*veces|veces\s*\+=\s*1|veces\s*=\s*(?:veces\s*\+\s*1|1\s*\+\s*veces))\s*;?$/.test(source.trim());
 }
 export function check(q,d){
+  if(q.kind==='trail'){
+    if(d.choice===q.answer)return success(q.explain);
+    if(q.mode==='guess')return fail(d.choice==='B'?'B es la primera parada. Falta seguir la segunda flecha.':'Esa es la casilla inicial. Sigue las dos flechas para saber dónde termina Milo.');
+    return fail('Milo se alejó del cristal. Vuelve a intentarlo desde el centro con la otra flecha.');
+  }
+  if(q.trail||q.kind==='trailPlan'){
+    const result=trailResult(q,d.picks);
+    if(result.problem)return fail(result.problem);
+    if(!result.grabbed)return fail(result.at===q.goal?'Llegaste al cristal. Falta la orden de recogerlo.':'Revisa las flechas para acercarte al cristal.');
+    return success(q.explain);
+  }
   if(q.kind==='search'){
     const p=searchState(q,d.picks);
     if(p.invalid)return fail('Ese número no está en el centro. Deja la misma cantidad de casillas activas a cada lado.');
@@ -125,8 +156,16 @@ export function check(q,d){
   if(q.kind==='webcode')return isIncrement(d.text)?success('El botón ya suma un registro por toque. Prueba tu app en el siguiente reto.'):fail('El valor debe aumentar exactamente en uno y conservar los registros anteriores.');
   if(q.kind==='webtest')return d.phase===3?success('Probaste la meta, el reinicio y un registro nuevo. Tu aplicación ya está en Proyectos.'):fail('Pruébala en los tres estados.');
   if(q.kind==='predict'){
-    const actual=resultAt(q,d);
-    return d.choice===q.answer?success('El resultado es '+display(actual.value,q.lang)+'. '+q.tip):fail('La salida real es '+display(actual.value,q.lang)+'. '+q.hint);
+    const actual=resultAt(q,d),output=display(actual.value,q.lang),right=d.choice===q.answer;
+    if(q.quoteDemo){
+      if(right)return success('Exacto. Las comillas indican dónde empieza y termina el texto. En pantalla aparece '+output+'.');
+      if(d.choice==='"'+q.answer+'"')return fail('Elegiste el texto tal como se escribe en la instrucción. Aquí buscamos lo que dice Milo. Las comillas se quedan en el código.');
+      return fail('«'+d.choice+'» indica cómo mostrar el mensaje. Busca las palabras que aparecen en el globo de Milo.');
+    }
+    if(q.box&&d.choice===q.box)return fail('Elegiste la etiqueta de la caja. Para ver el resultado, mira el dato que guardó LEER.');
+    if(q.box&&d.choice==='LEER')return fail('LEER guarda el dato de entrada en la caja. MOSTRAR enseña su contenido.');
+    const label=q.code.includes('return ')?'La función devuelve ':'En pantalla aparece ';
+    return right?success(q.explain||label+output+'. '+q.hint):fail(label+output+'. '+q.hint);
   }
   if(q.kind==='choose'||q.kind==='visual')return d.choice===q.answer?success(q.explain||q.tip):fail(q.hint);
   if(q.kind==='build'&&!q.cases){
