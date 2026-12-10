@@ -244,9 +244,9 @@ try{
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
     const cache=await caches.open('lumina-app-1.2.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
-    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.2.0')};
+    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.2.0'),station:!!(await cache.match(new URL('estacion-03.html',document.baseURI).href))};
   });
-  assert.equal(cached.files,18);assert.equal(cached.course,true);
+  assert.equal(cached.files,19);assert.equal(cached.course,true);assert.equal(cached.station,true);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);
