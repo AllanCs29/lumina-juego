@@ -6,8 +6,8 @@
   "start_url": "./aprender.html",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#f9f9ff",
-  "background_color": "#f9f9ff",
+  "theme_color": "#10191d",
+  "background_color": "#10191d",
   "orientation": "portrait-primary",
   "categories": [
     "education",

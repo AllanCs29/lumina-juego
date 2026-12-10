@@ -1,6 +1,6 @@
-import {completeSource,indent,run} from './engine.js?v=1.1.0';
-import {lesson,projects} from './route.js?v=1.1.0';
-import {isIncrement} from './play.js?v=1.1.0';
+import {completeSource,indent,run} from './engine.js?v=1.2.0';
+import {lesson,projects} from './route.js?v=1.2.0';
+import {isIncrement} from './play.js?v=1.2.0';
 
 export const csvExample='dia,importe\nLunes,35\nMartes,-5\nMiércoles,8\nJueves,60';
 export function readCsv(text){

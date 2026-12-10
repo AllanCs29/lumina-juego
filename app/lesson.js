@@ -1,14 +1,14 @@
-import {languages,printLine} from './engine.js?v=1.1.0';
-import {el,btn,modal,action,primary,picker,avatar,highlight,inputBox,flowLabel,codeTools,explainProgram,functionHeader,icon} from './ui.js?v=1.1.0';
-import {orders,trailResult} from './foundations.js?v=1.1.0';
-import {animate,animateTrail} from './art.js?v=1.1.0';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.1.0';
-import {languageLabel} from './route.js?v=1.1.0';
+import {languages,printLine} from './engine.js?v=1.2.0';
+import {el,btn,modal,action,primary,picker,avatar,highlight,inputBox,flowLabel,codeTools,explainProgram,functionHeader,icon} from './ui.js?v=1.2.0';
+import {orders,trailResult} from './foundations.js?v=1.2.0';
+import {animate,animateTrail,worldTheme} from './art.js?v=1.2.0';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.2.0';
+import {languageLabel} from './route.js?v=1.2.0';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';
   const canvas=el('canvas','scene');canvas.width=216;canvas.height=102;
-  canvas.setAttribute('aria-label','Milo, un ajolote pixelado en un paisaje nevado');
+  canvas.setAttribute('aria-label','Milo en '+worldTheme(unit.theme).label);
   const speech=el('output','speech');speech.setAttribute('aria-live','polite');
   let text='…';
   if(q.kind==='predict'&&!d.choice)text='?';
@@ -176,6 +176,8 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
   const {s,d,q,unit,item}=active(state);
   const locked=!!d.result?.ok;
   const section=el('section','lesson-page'),bar=el('header','lesson-bar');
+  section.dataset.kind=q.kind;
+  const region=worldTheme(unit.theme);
   const map=action('Ruta','back-route','route',()=>go('home'),'route');
   const meter=el('div','meter');
   const fill=el('i');fill.style.width=((s.at+(locked?1:.25))/s.items.length*100)+'%';meter.append(fill);
@@ -188,7 +190,7 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
   const body=el('div','lesson-body'),top=el('div','lesson-heading');
   const eyebrow=el('div','eyebrow',(item.again?'Repaso · ':'')+taskLabel(q,unit));
   const title=el('h1','',q.prompt);title.id='task-title';
-  top.append(eyebrow,title,el('p','lead',q.tip));body.append(top);
+  top.append(el('div','lesson-location',region.label+' · '+region.clock),eyebrow,title,el('p','lead',q.tip));body.append(top);
   if(q.examplePair&&!d.choice)body.append(examplePair(q.examplePair));
   if(q.examplePair)section.classList.add('contrast-lesson');
   const working=el('div','working'),more=el('div','small-tools');

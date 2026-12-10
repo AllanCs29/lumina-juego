@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lúmina · Estación 03</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#10181b;--panel:#172226;--ink:#f3f4e9;--soft:#becbc4;--line:#546260;--signal:#f4c775}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+button,select,input{font:inherit} button,select,input{color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:2px;min-height:44px}
+button{cursor:pointer;padding:.4rem .75rem} button:hover{border-color:var(--signal)} :focus-visible{outline:3px solid #fff;outline-offset:3px}
+.shell{max-width:680px;margin:auto;padding:0 clamp(14px,4vw,28px) 2rem}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:1rem 0}
+.kicker,.small,.tabs,.plate,.reading,.studio,code{font:600 .75rem/1.45 ui-monospace,monospace;letter-spacing:.1em}
+.kicker{color:var(--signal)}.small,.studio{color:var(--soft)}.studio{text-align:right}
+h1{font-weight:650;font-size:clamp(1.65rem,5vw,2.2rem);margin:0;line-height:1.12;letter-spacing:-.025em}
+h2{margin:.25rem 0 .4rem;font-size:clamp(1.35rem,4.8vw,1.8rem);line-height:1.1}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:.85rem 0 .3rem;letter-spacing:0}
+.tabs button{font:inherit;padding:.3rem .12rem}.tabs [aria-pressed=true]{background:var(--signal);color:#171a13;border-color:var(--signal)}
+.mode{margin:.4rem 0 .85rem;color:var(--soft);min-height:3em}
+.board{display:grid;border:1px solid var(--line);background:var(--panel)}
+.scene{position:relative;min-width:0;min-height:118px;background:#182e40;overflow:hidden;display:grid;place-items:stretch}
+.scene svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.plate{z-index:1;background:#10181beF;align-self:start;justify-self:start;margin:10px;padding:.32rem .5rem;color:#fff;font-size:.68rem}
+.scene{height:clamp(116px,24vw,154px)}
+[data-mode="80"] .scene{order:2;border-top:1px solid var(--line)}
+[data-mode="80"] .controls{border-top:0}
+[data-mode="60"] .scene{height:clamp(170px,49vw,276px)}
+[data-mode="40"] .scene{height:clamp(206px,60vw,323px)}
+[data-mode="40"] .controls{border-left:4px solid var(--signal)}
+.controls{border-top:1px solid var(--line);padding:clamp(.85rem,3vw,1.25rem);min-width:0}
+.controls p{margin:.35rem 0 .75rem}
+.dial{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin:.75rem 0}
+.dial button{min-width:44px}.reading{margin-right:.35rem}.dial [aria-pressed="true"]{border-color:var(--signal);box-shadow:inset 0 -3px var(--signal)}
+label{display:block;color:var(--soft)}
+.code{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:.3rem 0 .9rem}
+code{font-size:.83rem;letter-spacing:0}.code input{padding:0 .55rem;width:min(8rem,100%);font-family:ui-monospace,monospace;color:var(--signal)}
+.go{background:var(--signal);border-color:var(--signal);color:#182015;font-weight:700}
+.feedback{color:var(--ink);border-left:2px solid var(--signal);padding-left:.6rem;min-height:3em}
+.world{display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-top:1rem;border-top:1px dashed var(--line);padding-top:.75rem}
+.world label{font-size:.82rem}.world select{display:block;max-width:100%;padding:0 .4rem}
+.note{color:var(--soft);font-size:.86rem;margin:1rem 0 0}
+</style>
+<main class="shell" id="app" data-mode="80">
+<header><div><span class="kicker">LÚMINA / FARO NORTE</span><h1>Estación 03</h1></div><span class="studio">FARO NORTE<br>SEÑAL N.º 03</span></header>
+<div class="tabs" role="group" aria-label="Proporción de aprendizaje y juego">
+<button type="button" data-mode="80" aria-pressed="true">80 / 20</button>
+<button type="button" data-mode="60" aria-pressed="false">60 / 40</button>
+<button type="button" data-mode="40" aria-pressed="false">40 / 60</button>
+</div>
+<p class="mode" id="mode-copy"></p>
+<section class="board" aria-label="Misión de condicionales">
+<div class="scene">
+<span class="plate" id="plate">FARO NORTE / NOCHE</span>
+<svg id="scene" viewBox="0 0 320 144" preserveAspectRatio="xMidYMid slice" aria-hidden="true" shape-rendering="crispEdges">
+<title>Estación de señales</title>
+<rect id="sky" width="320" height="144" fill="#15273d"/>
+<g fill="#e2e8ce" id="stars"><path d="M30 30h2v2h-2z M66 18h2v2h-2z M82 42h1v1h-1z M112 22h1v1h-1z M159 30h2v2h-2z M234 28h1v1h-1z M275 18h2v2h-2z M294 38h1v1h-1z"/></g>
+<path id="far" fill="#2f4658" d="M0 90h16v-5h18v-12h14v-10h11v6h13v8h17v9h25v-7h15v-11h18V57h13v-9h12v11h14v7h18v12h14v8h19v-8h19v-7h15V60h18v7h14v12h17v65H0z"/>
+<rect id="water" x="0" y="100" width="320" height="44" fill="#244559"/>
+<path id="land" fill="#b8d4d6" d="M0 124h56v-4h38v4h21v-5h24v-10h20v-5h50v4h22v8h23v4h37v4h29v20H0z"/>
+<path fill="#1b3036" d="M0 132h55v-4h46v4h30v-2h29v-7h56v3h36v6h68v12H0z"/>
+<path id="beam" visibility="hidden" fill="#ffd887" opacity=".8" d="M196 72h18v-3h20v-4h22v-5h24v-5h40v43h-29v-5h-24v-5h-22v-5h-23v-4h-26z"/>
+<path fill="#172931" d="M173 113h32v-5h-4V89h-4V70h-5v-6h-8v6h-5v19h-3v19h-3z"/>
+<path fill="#73848b" d="M181 84h13v22h3v5h-18v-5h2z"/>
+<path fill="#d68c65" d="M181 90h13v5h-13z M180 101h15v4h-15z M178 70h18v3h-18z"/>
+<rect id="lamp" x="182" y="73" width="12" height="6" fill="#55727b"/>
+<path fill="#614c39" d="M94 116h24v8H94z M90 114h32v3H90z"/>
+<path fill="#d5a170" d="M109 100h8v7h-8z"/>
+<path fill="#855443" d="M107 97h11v4h-11z M106 108h12v8h-12z"/>
+<path fill="#20363c" d="M106 115h5v5h-5z M114 115h5v5h-5z"/>
+</svg>
+</div>
+<div class="controls">
+<span class="kicker" id="subhead">MISIÓN 03 · CONDICIONALES</span>
+<h2 id="mission">Restablece la señal</h2>
+<p>El faro solo debe encenderse con <strong>3 o más baterías</strong>. Cambia la condición y prueba 2, 3 y 4.</p>
+<div class="dial" role="group" aria-label="Nivel de baterías de prueba">
+<span class="reading">BATERÍAS</span>
+<button type="button" data-count="2" aria-pressed="true">2</button>
+<button type="button" data-count="3" aria-pressed="false">3</button>
+<button type="button" data-count="4" aria-pressed="false">4</button>
+</div>
+<form id="form">
+<label for="rule">Condición en pseudocódigo (signo y número)</label>
+<div class="code"><code>SI baterías</code><input id="rule" type="text" value="&gt; 3" maxlength="12" autocomplete="off" spellcheck="false"><code>ENTONCES encender</code></div>
+<button class="go" type="submit" id="run">Probar señal</button>
+</form>
+<p id="feedback" class="feedback" role="status">Señal sin probar. Empieza con la condición actual o ajústala.</p>
+</div>
+</section>
+<div class="world">
+<label>Región <select id="region"><option value="north">Faro Norte</option><option value="dock">Muelle de Bruma</option></select></label>
+<label>Hora <select id="hour"><option value="night">Noche</option><option value="dawn">Amanecer</option><option value="day">Día</option></select></label>
+</div>
+<p class="note">80 / 20 = aprendizaje / juego. Las tres vistas usan la misma misión y conservan tu prueba. Esta maqueta solo interpreta el comparador; no ejecuta C++ ni guarda datos.</p>
+</main>
+<script>
+'use strict';
+const readRule = s => /^\s*(>=|<=|==|>|<)\s*(\d{1,2})\s*$/.exec(s);
+function evaluateRule(s, n) {
+ const match = readRule(s);
+ if (!match) return null;
+ const t = Number(match[2]);
+ switch(match[1]) {
+  case '>=': return n >= t;
+  case '<=': return n <= t;
+  case '==': return n === t;
+  case '>': return n > t;
+  case '<': return n < t;
+ }
+}
+const get = id => document.getElementById(id);
+const all = sel => Array.from(document.querySelectorAll(sel));
+const modeCopy = {
+ 80:['Tutorial. La instrucción va primero; el mundo funciona como indicador.','EJERCICIO 03 · CONDICIONALES','Define el umbral','Ejecutar condición'],
+ 60:['Híbrido. El paisaje muestra el efecto del código; el control sigue a la vista.','MISIÓN 03 · CONDICIONALES','Restablece la señal','Probar señal'],
+ 40:['Aventura. La estación domina la pantalla; operas desde su consola.','CONSOLA LOCAL · TURNO 03','Devuelve la luz al puerto','Accionar faro']
+};
+const timeCopy = {day:'DÍA',dawn:'AMANECER',night:'NOCHE'};
+const palettes = {
+ north:{night:['#15273d','#394f6e','#18364d','#b8d4d6'],dawn:['#9e5765','#5a5481','#446882','#e0d4d0'],day:['#87bbce','#5c8099','#5b93aa','#d2e4df']},
+ dock:{night:['#252437','#4d4e5b','#284b4b','#708c76'],dawn:['#ac765b','#68565e','#506e60','#a9a178'],day:['#98a897','#586d61','#577c71','#a8b590']}
+};
+function setMode(m) {
+ get('app').dataset.mode=m;
+ all('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+ ['mode-copy','subhead','mission','run'].forEach((id,i)=>get(id).textContent=modeCopy[m][i]);
+}
+function setWorld() {
+ const region=get('region').value, hour=get('hour').value;
+ ['sky','far','water','land'].forEach((id,i)=>get(id).setAttribute('fill',palettes[region][hour][i]));
+ get('stars').setAttribute('visibility',hour==='night'?'visible':'hidden');
+ get('plate').textContent=(region==='north'?'FARO NORTE':'MUELLE DE BRUMA')+' / '+timeCopy[hour];
+}
+function setLight(on) {
+ get('beam').setAttribute('visibility',on?'visible':'hidden');
+ get('lamp').setAttribute('fill',on?'#ffd887':'#55727b');
+}
+let count=2;
+const sampled=new Set();
+const clearLight=()=>setLight(false);
+all('.tabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+all('.dial button').forEach(b=>b.addEventListener('click',()=>{
+ count=Number(b.dataset.count);
+ all('.dial button').forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
+ clearLight();
+ get('feedback').textContent='Baterías seleccionadas: '+count+'. Ejecuta para probar.';
+}));
+get('rule').addEventListener('input',()=>{
+ sampled.clear();clearLight();get('feedback').textContent='Condición cambiada. Vuelve a probar 2, 3 y 4.';
+});
+get('form').addEventListener('submit',event=>{
+ event.preventDefault();
+ const on=evaluateRule(get('rule').value,count);
+ if (on===null) {
+  clearLight();get('feedback').textContent='Escribe un signo seguido de un número. Por ejemplo: > 3.';return;
+ }
+ setLight(on);
+ if (on===(count>=3)) sampled.add(count);
+ let detail=on===(count>=3)?'Coincide con la misión. Casos correctos: '+sampled.size+' de 3.':'No coincide con la misión.';
+ if (count===3&&!on) detail+=' Justo 3 también cuenta. ¿Qué signo incluye el límite?';
+ if (sampled.size===3) detail='Pasaste los tres casos. ¿Por qué el faro debe encenderse con exactamente 3?';
+ get('feedback').textContent=(on?'Faro encendido. ':'Faro apagado. ')+detail;
+});
+['region','hour'].forEach(id=>get(id).addEventListener('change',setWorld));
+setMode('80');setWorld();
+</script>
+</html>

@@ -1,6 +1,6 @@
 # Lúmina · Aprende programando
 
-[Abre la primera lección](https://allancs29.github.io/lumina-juego/logica.html?v=1.1.0) en el navegador del teléfono. La pantalla inicial ya permite ejecutar una instrucción. Antes de elegir un lenguaje puedes guiar a Milo sobre el hielo y escribir un plan con palabras en español. Al terminar esta etapa, compara MOSTRAR con su equivalente en Python, Java o C++.
+[Abre la primera lección](https://allancs29.github.io/lumina-juego/logica.html?v=1.2.0) en el navegador del teléfono. La pantalla inicial ya permite ejecutar una instrucción. Antes de elegir un lenguaje puedes guiar a Milo sobre el hielo y escribir un plan con palabras en español. Al terminar esta etapa, compara MOSTRAR con su equivalente en Python, Java o C++.
 
 ## Recorrido
 

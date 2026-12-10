@@ -1,6 +1,6 @@
-import {show,run,languages,signature} from './engine.js?v=1.1.0';
-import {portrait} from './art.js?v=1.1.0';
-import {describeInput,display} from './play.js?v=1.1.0';
+import {show,run,languages,signature} from './engine.js?v=1.2.0';
+import {portrait} from './art.js?v=1.2.0';
+import {describeInput,display} from './play.js?v=1.2.0';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;

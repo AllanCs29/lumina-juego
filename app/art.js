@@ -6,6 +6,17 @@ const palettes=[
  ['#e48498','#ffb495','#ffdd9e','#d780a4','#a9639f','#664875','#b3b0dc','#767ec0','#ffe9b1'],
  ['#243a68','#336c91','#66c1c2','#527496','#33578b','#223d76','#5da6ae','#4b7eaa','#7be2d8']
 ];
+const shifts={
+  dawn:['#7e4c61','#ac6876','#fbcfa5'],
+  day:['#326077','#689cac','#cde4d2'],
+  night:['#0f2332','#294a59','#6f9fa7'],
+};
+const regions=['Faro Norte','Muelle de Bruma','Taller Boreal','Observatorio'];
+const hourName={dawn:'Amanecer',day:'Día',night:'Noche'};
+export function worldTheme(region=0,hour=new Date().getHours()){
+  const time=hour>=5&&hour<9?'dawn':hour>=9&&hour<19?'day':'night';
+  return {region,time,label:regions[region]||regions[0],clock:hourName[time]};
+}
 const skyCache=new Map();
 function pen(ctx){
   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
@@ -27,21 +38,24 @@ function tree(p,x,y,h,dark,ice){
     }
   }
 }
-function backdrop(theme){
-  if(skyCache.has(theme))return skyCache.get(theme);
+function backdrop(theme,time){
+  const key=theme+'-'+time;
+  if(skyCache.has(key))return skyCache.get(key);
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const c=canvas.getContext('2d'),p=pen(c),{rect,disk,dot,star}=p;
-  const colors=palettes[theme],grad=c.createLinearGradient(0,0,0,71);
-  grad.addColorStop(0,colors[0]);grad.addColorStop(.56,colors[1]);grad.addColorStop(1,colors[2]);
+  const colors=palettes[theme]||palettes[0],grad=c.createLinearGradient(0,0,0,71);
+  const mix=(x,y)=>'#'+[1,3,5].map(i=>Math.round(.76*parseInt(x.slice(i,i+2),16)+.24*parseInt(y.slice(i,i+2),16)).toString(16).padStart(2,'0')).join('');
+  const sky=(shifts[time]||shifts.day).map((c,i)=>mix(c,colors[i]));
+  grad.addColorStop(0,sky[0]);grad.addColorStop(.56,sky[1]);grad.addColorStop(1,sky[2]);
   rect(0,0,W,H,grad);
-  if(theme===1||theme===3){
+  if(time==='night'){
     c.globalAlpha=.21;
     for(let x=0;x<W;x++)rect(x,5+Math.sin(x/22)*8,1,13+Math.cos(x/15)*6,'#6cf2cf');
     c.globalAlpha=1;
   }
-  disk(177,25,14,14,'#ffe8c3');disk(177,24,12,12,'#fff5cf');
-  if(theme===3)disk(183,20,12,12,colors[0]);
-  for(let i=0;i<33;i++){
+  disk(177,time==='dawn'?39:25,14,14,time==='night'?'#a8d2cc':'#ffe8c3');disk(177,time==='dawn'?38:24,12,12,'#fff5cf');
+  if(time==='night')disk(183,20,12,12,sky[0]);
+  for(let i=0;time==='night'&&i<33;i++){
     const x=i*73%211,y=i*17%46;
     if(i%7===0)star(x,y,'#fff4ce');else dot(x,y,'#f8f0ff');
   }
@@ -70,7 +84,22 @@ function backdrop(theme){
     rect(x,y,1,H-y,'#adc9ed');rect(x,y,1,6,'#f7f3ff');rect(x,y+6,1,3,'#dceafd');
   }
   for(let i=0;i<32;i++)rect(i*71%W,91+i*17%10,2+i%6,1,i%2?'#94b8e0':'#d3ecfc');
-  skyCache.set(theme,canvas);return canvas;
+  const ink='#172b33',glow=time==='day'?'#c3a367':'#ffd887';
+  if(theme===0){
+    rect(156,70,11,19,ink);rect(159,53,6,22,'#647d83');rect(155,52,14,4,ink);rect(156,49,12,3,'#926c53');
+    rect(159,56,6,3,glow);rect(157,68,10,3,'#ae7158');rect(157,79,10,3,'#ae7158');
+    if(time!=='day'){c.globalAlpha=.25;for(let i=0;i<42;i++)rect(165+i,57-Math.floor(i/9),1,2+Math.floor(i/4),glow);c.globalAlpha=1;}
+  }else if(theme===1){
+    rect(135,72,76,4,ink);for(let x=140;x<210;x+=14)rect(x,76,4,15,'#3d4448');
+    rect(187,49,4,24,ink);rect(178,49,24,3,ink);rect(181,54,3,4,glow);
+  }else if(theme===2){
+    rect(140,58,43,33,ink);rect(144,59,35,28,'#465c63');rect(139,55,46,4,'#8eaaa8');
+    rect(149,63,8,6,glow);rect(167,63,8,6,glow);rect(177,48,4,9,ink);
+  }else{
+    rect(151,65,35,25,ink);disk(168,64,19,8,'#719393');rect(160,66,17,3,glow);
+    rect(178,47,3,14,ink);rect(177,48,5,2,glow);
+  }
+  skyCache.set(key,canvas);return canvas;
 }
 function milo(c,x,y,zoom,face,t){
   c.save();c.translate(Math.floor(x),Math.floor(y));c.scale(zoom,zoom);
@@ -116,10 +145,10 @@ export function portrait(canvas,face='ok'){
   canvas.width=70;canvas.height=64;
   const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;milo(c,2,2,2,face,19);
 }
-export function scene(canvas,theme=0,face='idle',t=17){
+export function scene(canvas,theme=0,face='idle',t=17,lighting=worldTheme(theme)){
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const c=canvas.getContext('2d'),p=pen(c),{disk,star,rect}=p;
-  c.imageSmoothingEnabled=false;c.drawImage(backdrop(theme),0,0);
+  c.imageSmoothingEnabled=false;c.drawImage(backdrop(theme,lighting.time),0,0);
   for(let i=0;i<19;i++)rect((i*109+Math.floor(t/6))%W,(i*37+Math.floor(t/2))%93,i%3?1:2,1,'#f7faff');
   disk(55,89,39,4,'#9ebce1');disk(53,88,27,3,'#86a6da');
   const hop=face==='ok'?Math.round(Math.sin((t%30)/30*Math.PI)*4):t%48<22?1:0;
@@ -131,11 +160,12 @@ export function scene(canvas,theme=0,face='idle',t=17){
 }
 export function animate(canvas,theme,face){
   let stop=false,start=performance.now(),last=-1;
+  const lighting=worldTheme(theme);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function draw(now){
     if(stop||!canvas.isConnected)return;
     const t=17+Math.floor((now-start)/65);
-    if(last!==t){scene(canvas,theme,face,t);last=t;}
+    if(last!==t){scene(canvas,theme,face,t,lighting);last=t;}
     if(!reduce)requestAnimationFrame(draw);
   }
   draw(start);
@@ -149,7 +179,7 @@ export function animateTrail(canvas,positions,goal,face,grabbed){
   c.imageSmoothingEnabled=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let stopped=false,frame=0;
-  const begin=performance.now(),center=i=>38+70*i;
+  const begin=performance.now(),center=i=>38+70*i,lighting=worldTheme(0);
   function draw(now){
     if(stopped||!canvas.isConnected)return;
     const ms=now-begin,t=Math.floor(ms/70)+17;
@@ -157,7 +187,7 @@ export function animateTrail(canvas,positions,goal,face,grabbed){
     const i=Math.floor(step),fraction=step-i;
     const x=Math.round(center(positions[i])+(center(positions[i+1]??positions[i])-center(positions[i]))*fraction);
     const jump=Math.round(14*Math.sin(Math.PI*fraction)),finished=step===end;
-    c.drawImage(backdrop(0),0,0);
+    c.drawImage(backdrop(0,lighting.time),0,0);
     rect(0,79,W,23,'#569ed2');
     for(let n=0;n<50;n++)rect((n*53+Math.floor(t/3))%W,79+n*17%23,3+n%9,1,n%3?'#78c7e9':'#afebef');
     for(let a=0;a<3;a++){

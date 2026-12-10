@@ -1,7 +1,7 @@
-const version='1.1.0';
+const version='1.2.0';
 const cacheName='lumina-app-'+version;
 const resources=[
-  'index.html','aprender.html','curso.html','logica.html','icon.svg','manifest.webmanifest',
+  'index.html','aprender.html','curso.html','logica.html','estacion-03.html','icon.svg','manifest.webmanifest',
   'assets/nunito.woff2','assets/plex.woff2',
   'app/style.css?v='+version,'app/main.js?v='+version,
   ...['route','ui','play','engine','art','lesson','projects','foundations'].map(name=>'app/'+name+'.js?v='+version)
