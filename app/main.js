@@ -1,10 +1,10 @@
-import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.1.0';
-import {lessonScreen} from './lesson.js?v=1.1.0';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.1.0';
-import {restore,save,active,start,dayKey,streak,display} from './play.js?v=1.1.0';
-import {languages,run,show,completeSource,printLine} from './engine.js?v=1.1.0';
-import {exportProject,report,csvExample,download} from './projects.js?v=1.1.0';
-import {animate} from './art.js?v=1.1.0';
+import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.2.0';
+import {lessonScreen} from './lesson.js?v=1.2.0';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.2.0';
+import {restore,save,active,start,dayKey,streak,display} from './play.js?v=1.2.0';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.2.0';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.2.0';
+import {animate,scene,worldTheme} from './art.js?v=1.2.0';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}
@@ -129,6 +129,10 @@ function home(){
     text.append(el('h1','',state.track?'¡Proyecto terminado!':'Elige una especialidad'),el('p','',state.track?'Abre el reto de portafolio al final de tu ruta o elige otra especialidad.':'Ya superaste las dos pruebas de dominio.'));
     hero.append(text,primary('Explorar especialidades',()=>go('choice'),'specialties'));
   }
+  const region=worldTheme(u?.theme||0),strip=el('div','route-landscape'),canvas=el('canvas','scene');
+  canvas.setAttribute('aria-hidden','true');
+  strip.append(canvas,el('span','world-label',region.label+' · '+region.clock));
+  hero.append(strip);scene(canvas,region.region,'idle',17,region);
   body.append(hero);
   if(state.returning&&!state.done.decidir){
     const alternative=nextUnit(state.done,state.track,!!u?.intro);
@@ -155,6 +159,10 @@ function home(){
     body.append(group);
     if(specialty&&completed===members.length)body.append(portfolioCard(section.id));
   }
+  const station=el('aside','station-link'),stationCopy=el('div'),link=el('a','secondary','Abrir Estación 03');
+  link.href='./estacion-03.html';
+  stationCopy.append(el('span','eyebrow','Práctica libre · Condicionales'),el('h3','','Cuaderno de guardia'),el('p','note','Ajusta la señal del faro y pon a prueba tu regla.'));
+  station.append(stationCopy,link);body.append(station);
   const specialties=el('div','section-heading');specialties.append(el('h2','','Especialidades'));
   if(state.done.balance)specialties.append(btn('Elegir','text-button',()=>go('choice'),'specialties'));body.append(specialties);
   const cards=el('div','careers');trackCards(cards);body.append(cards);

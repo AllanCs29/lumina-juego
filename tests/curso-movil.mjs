@@ -194,13 +194,13 @@ try{
   delete old.revision;delete old.returning;delete old.followBase;
   await page.goto(url+'index.html');await $('#task-title').waitFor();
   await page.evaluate(([key,raw])=>localStorage.setItem(key,raw),[KEY,JSON.stringify(old)]);
-  await page.goto(url+'logica.html?v=1.1.0');await $('.trail-scene').waitFor();await tap('route');
+  await page.goto(url+'logica.html?v=1.2.0');await $('.trail-scene').waitFor();await tap('route');
   await tap('alternate');assert.equal(await $('#language').inputValue(),'cpp');
   assert.equal((await current()).xp,10);assert.match(await $('#feedback').innerText(),/comillas/);
   await shot('nube-guardado');await press(await pick('choice','Nube'));await $('#feedback.correct').waitFor();
   await page.evaluate(k=>localStorage.removeItem(k),KEY);
   where='Partida nueva';
-  await page.goto(url+'logica.html?v=1.1.0');await $('.trail-scene').waitFor();await page.evaluate(()=>document.fonts.ready);
+  await page.goto(url+'logica.html?v=1.2.0');await $('.trail-scene').waitFor();await page.evaluate(()=>document.fonts.ready);
   await overflow();await shot('inicio');
   await page.setViewportSize({width:320,height:658});await overflow();await shot('compacto');
   await tap('route');await overflow();await press($('[data-unit="mensajes"]'));await $('dialog[open]').waitFor();await tap('close');
@@ -243,8 +243,8 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const cache=await caches.open('lumina-app-1.1.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
-    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.1.0')};
+    const cache=await caches.open('lumina-app-1.2.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
+    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.2.0')};
   });
   assert.equal(cached.files,18);assert.equal(cached.course,true);
   where='sin conexión';
