@@ -159,10 +159,13 @@ function home(){
     body.append(group);
     if(specialty&&completed===members.length)body.append(portfolioCard(section.id));
   }
-  const station=el('aside','station-link'),stationCopy=el('div'),link=el('a','secondary','Abrir Estación 03');
-  link.href='./estacion-03.html';
-  stationCopy.append(el('span','eyebrow','Práctica libre · Condicionales'),el('h3','','Cuaderno de guardia'),el('p','note','Ajusta la señal del faro y pon a prueba tu regla.'));
-  station.append(stationCopy,link);body.append(station);
+  const station=el('aside','station-link'),stationCopy=el('div');
+  const notebook=el('a','secondary','Abrir cuaderno');
+  notebook.href='./cuaderno/';
+  const practiceLink=el('a','text-button','Práctica libre en Estación 03');
+  practiceLink.href='./estacion-03.html';
+  stationCopy.append(el('span','eyebrow','Condicionales · 4 hojas'),el('h3','','Cuaderno de guardia'),el('p','note','Predice si bajará el puente, completa su diagrama y escribe la regla que enciende el faro.'));
+  station.append(stationCopy,notebook,practiceLink);body.append(station);
   const specialties=el('div','section-heading');specialties.append(el('h2','','Especialidades'));
   if(state.done.balance)specialties.append(btn('Elegir','text-button',()=>go('choice'),'specialties'));body.append(specialties);
   const cards=el('div','careers');trackCards(cards);body.append(cards);

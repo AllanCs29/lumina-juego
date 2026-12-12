@@ -2,6 +2,8 @@
 
 [Abre la primera lección](https://allancs29.github.io/lumina-juego/logica.html?v=1.2.0) en el navegador del teléfono. La pantalla inicial ya permite ejecutar una instrucción. Antes de elegir un lenguaje puedes guiar a Milo sobre el hielo y escribir un plan con palabras en español. Al terminar esta etapa, compara MOSTRAR con su equivalente en Python, Java o C++.
 
+En el [Cuaderno de guardia](https://allancs29.github.io/lumina-juego/cuaderno/) puedes predecir si bajará un puente, reparar su condición, completar el diagrama y escribir tu propia regla para el faro del Muelle de Bruma. También puedes abrirlo desde **Mi ruta → Abrir cuaderno**. El cuaderno guarda tu avance al responder cada hoja.
+
 ## Recorrido
 
 Las 26 lecciones reúnen 104 ejercicios base contando ambas especialidades. Cada lección tiene entre dos y cinco retos, con ejemplos adicionales según los intentos. La base común comprende 75 ejercicios.

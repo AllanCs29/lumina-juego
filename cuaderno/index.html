@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#351d27">
+  <title>Cuaderno de guardia · Lúmina</title>
+  <meta name="description" content="Aprende a leer y probar una condición mientras reparas el puente nevado de Lúmina.">
+  <link rel="icon" href="./arte/insignia.png">
+  <link rel="apple-touch-icon" href="./arte/insignia.png">
+  <link rel="stylesheet" href="./cuaderno.css?v=2">
+</head>
+<body>
+  <main>
+    <article class="book" aria-labelledby="book-title">
+      <h1 id="book-title"><img src="./arte/membrete.webp" alt="Cuaderno de guardia · Ferrocarril del Norte" width="425" height="123"></h1>
+      <figure id="scene" class="scene" role="img" aria-label="Puente levantado. Semáforo rojo.">
+        <div class="world">
+          <img class="background" src="./arte/puente-libre.webp" alt="" width="426" height="178">
+          <img class="arm" src="./arte/tablero.webp" alt="" width="426" height="178">
+          <img class="original" src="./arte/puente.webp" alt="" width="426" height="178">
+          <i class="signal"></i>
+        </div>
+        <div class="harbor"><img src="./arte/muelle.webp" alt="" width="1200" height="500"><i class="beam"></i><i class="lantern"></i></div>
+        <div class="light"></div>
+      </figure>
+      <section id="leaf" aria-labelledby="task-title">
+        <h2 id="task-title" tabindex="-1"></h2>
+        <div class="page-space"><div id="exercise" class="page-body"></div></div>
+        <div class="page-turns" id="leaf-turns" hidden>
+          <button type="button" data-turn="-1" aria-label="Parte anterior">‹</button><span></span><button type="button" data-turn="1" aria-label="Parte siguiente">›</button>
+        </div>
+        <div id="response" class="actions"></div>
+      </section>
+      <footer>
+        <button type="button" id="open-index" aria-haspopup="dialog">Mapa</button>
+        <span id="counter"></span>
+        <button type="button" id="open-help" aria-haspopup="dialog">Ayuda</button>
+      </footer>
+    </article>
+  </main>
+  <dialog id="drawer" aria-labelledby="drawer-title">
+    <header><h2 id="drawer-title" tabindex="-1"></h2><button type="button" data-action="close" aria-label="Cerrar">×</button></header>
+    <div class="page-space"><div class="page-body" id="drawer-body"></div></div>
+    <div class="page-turns" id="drawer-turns" hidden>
+      <button type="button" data-turn="-1" aria-label="Parte anterior">‹</button><span></span><button type="button" data-turn="1" aria-label="Parte siguiente">›</button>
+    </div>
+    <div class="actions" id="drawer-actions"></div>
+  </dialog>
+  <noscript>Activa JavaScript para estampar tus respuestas y mover el puente.</noscript>
+  <div id="announce" aria-live="polite" class="sr"></div>
+  <script type="module" src="./cuaderno.mjs?v=2"></script>
+</body>
+</html>

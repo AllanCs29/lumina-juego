@@ -16,11 +16,12 @@ if(process.env.LUMINA_CHROME&&kind==='chromium'){
 }
 const browser=await pw[kind].launch(args);
 const server=http.createServer((req,res)=>{
-  const url=new URL(req.url,'http://localhost'),name=url.pathname.replace(/^\/lumina-juego\//,'')||'index.html';
-  if(!/^(?:app\/|assets\/)?[\w.-]+$/.test(name)||name.includes('..')||!fs.existsSync(name)||!fs.statSync(name).isFile()){
+  const url=new URL(req.url,'http://localhost'),route=url.pathname.replace(/^\/lumina-juego\//,'');
+  const name=!route||route==='cuaderno/'?route+'index.html':route;
+  if(!/^(?:(?:app|assets|cuaderno(?:\/arte)?)\/)?[\w.-]+$/.test(name)||name.includes('..')||!fs.existsSync(name)||!fs.statSync(name).isFile()){
     res.writeHead(404);res.end();return;
   }
-  const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
+  const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json','.woff':'font/woff','.woff2':'font/woff2'};
   res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(name));
 });
@@ -243,15 +244,22 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const cache=await caches.open('lumina-app-1.2.0'),entry=await cache.match(new URL('index.html',document.baseURI).href);
+    const cache=await caches.open('lumina-app-1.2.0-cuaderno-2'),entry=await cache.match(new URL('index.html',document.baseURI).href);
     return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.2.0'),station:!!(await cache.match(new URL('estacion-03.html',document.baseURI).href))};
   });
-  assert.equal(cached.files,19);assert.equal(cached.course,true);assert.equal(cached.station,true);
+  assert.equal(cached.files,38);assert.equal(cached.course,true);assert.equal(cached.station,true);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});await $('#task-title').waitFor();
   assert.equal((await current()).key,bookmark);assert.equal(await $('#language').inputValue(),'py');
+  await overflow();
+  where='cuaderno sin conexión';
+  await tap('route');await press(page.getByRole('link',{name:'Abrir cuaderno'}));
+  await press(page.getByRole('button',{name:'Baja',exact:true}));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Pasar la hoja'}).waitFor();
+  assert.match(await $('[data-feedback]').innerText(),/El puente baja/);
   await overflow();assert.deepEqual(errors,[]);
   console.log(kind+' · '+count+' retos con gestos reales, '+downloaded+' descargas. Rutas, trazas, repaso y recarga sin conexión verificados.');
 }catch(e){
