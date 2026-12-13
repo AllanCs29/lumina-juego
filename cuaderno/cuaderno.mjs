@@ -1,226 +1,283 @@
-import {answerText, bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, hours, languages, operators, period, restore} from './logica.mjs';
-import {button, complete, esc, flow, harbor, harborLedger, hints, lessonCode, levelMap, prediction, repair, settings} from './hojas.mjs?v=2';
-import {fitScreen, resetPart} from './encuadre.mjs?v=2';
+import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.3.0';
+import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.3.0';
+import {fitScreen, pages} from './encuadre.mjs?v=1.3.0';
+import {action, btn, el, modal, progress} from '../app/ui.js?v=1.3.0';
+import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.3.0';
 
-const storageKey = 'lumina-cuaderno-norte-v1';
-const byId = id=>document.getElementById(id);
-const leaf = byId('leaf');
-const scene = byId('scene');
-const drawer = byId('drawer');
-const help = byId('open-help');
-let state = fresh();
-let storageReady = true;
-let timer = null;
-let repairProgress = null;
+export const bookKey = 'lumina-cuaderno-norte-v1';
 
-try {state = restore(JSON.parse(localStorage.getItem(storageKey)));} catch { /* Open a new notebook if storage is unavailable. */ }
-function save() {
-  try {localStorage.setItem(storageKey,JSON.stringify(state));storageReady=true;} catch {storageReady=false;}
-}
-function win(page) {state.unlocked=Math.max(state.unlocked,page+1);}
-function miss() {state.mistakes[state.page]=Math.min(1000,state.mistakes[state.page]+1);}
-function tell(text) {byId('announce').textContent=text;}
-function updateLight() {
-  scene.dataset.time=state.time==='auto'?period(new Date().getHours()):state.time;
-}
-function displayScene(on) {
-  const dock=state.page>=3;
-  scene.classList.toggle('dock',dock);
-  scene.classList.toggle('active',Boolean(on));
-  scene.setAttribute('aria-label',dock?(on?'El faro del muelle está encendido.':'El faro del muelle está apagado.'):(on?'Puente abajo. Semáforo verde.':'Puente levantado. Semáforo rojo.'));
-  updateLight();
-}
-function initialScene() {
-  const {page,prediction:p,repair:r,flow:d,harbor:h}=state;
-  if(page===4) return true;
-  if(page===3) {
-    if(!h.report) return false;
-    const result=harborTest(h.draft);
-    return result.ok||result.mismatch?.actual==='down';
+// The signal follows the executed instruction, even when the prediction was wrong.
+function signal(book, trial) {
+  const {page, prediction:p, repair:r, flow:d, harbor:h} = book;
+  if (page === 4) return true;
+  if (page === 3) {
+    if (!h.report) return false;
+    const result = harborTest(h.draft);
+    return result.ok || result.mismatch?.actual === 'down';
   }
-  if(page===2) return d.report && (gate(bridgeRule,d.trace)==='down'?d.yes:d.no)==='down';
-  if(page===1) {
-    if(repairProgress!==null) return gate('carga '+r.op+' 2',bridgeLoads[Math.max(0,repairProgress-1)])==='down';
-    if(r.report) {
-      const rows=checks('carga '+r.op+' 2',bridgeLoads,n=>n>=2);
-      return (rows.find(row=>!row.pass)??rows.at(-1)).actual==='down';
+  if (page === 2) return d.report && (gate(bridgeRule,d.trace) === 'down' ? d.yes : d.no) === 'down';
+  if (page === 1) {
+    if (trial !== null) return gate('carga '+r.op+' 2',bridgeLoads[trial-1]) === 'down';
+    if (r.report) {
+      const rows = checks('carga '+r.op+' 2',bridgeLoads,n=>n>=2);
+      return (rows.find(row=>!row.pass) ?? rows.at(-1)).actual === 'down';
     }
-    return r.last!==null && gate('carga > 2',r.last)==='down';
+    return r.last !== null && gate('carga > 2',r.last) === 'down';
   }
-  return p.pick && gate(bridgeRule,p.load)==='down';
+  return p.pick && gate(bridgeRule,p.load) === 'down';
 }
-function restoreButton(container, previous) {
-  if(!previous?.dataset.action) return;
-  const replacement=[...container.querySelectorAll('button[data-action]')].find(el=>el.dataset.action===previous.dataset.action && el.dataset.value===previous.dataset.value && !el.disabled);
-  replacement?.focus({preventScroll:true});
-}
-function render({focus=false,announce=false}={}) {
-  const templates=[prediction,repair,flow,harbor,complete];
-  const page=templates[state.page](state,repairProgress);
-  const oldKey=leaf.dataset.page;
-  const prev=leaf.contains(document.activeElement)?document.activeElement:null;
-  if(page.key!==oldKey) resetPart();
-  leaf.dataset.page=page.key;
-  byId('task-title').textContent=page.title;
-  byId('exercise').innerHTML=page.body;
-  byId('response').innerHTML=page.actions;
-  byId('counter').textContent=state.page<4?'Hoja '+(state.page+1)+' de 4':'Parte firmado';
-  const offer=state.page<4 && state.unlocked<=state.page && state.mistakes[state.page]>=2;
-  help.textContent=offer?'Pedir una pista':'Ayuda';
-  help.classList.toggle('offered',offer);
-  displayScene(initialScene());
-  fitScreen();
-  if(focus || (prev && oldKey!==page.key)) byId('task-title').focus({preventScroll:true});
-  else if(prev) restoreButton(leaf,prev);
-  if(announce) {
-    const feedback=leaf.querySelector('[data-feedback]');
-    if(feedback) tell([...feedback.children].map(el=>el.textContent).join(' '));
+
+export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
+  const screen = el('section','screen guard');
+  let bar = el('div');
+  screen.append(bar);
+  const stack = pages(screen,'guard-body');
+  const scene = landscape();
+  const title = el('h1');
+  title.id = 'task-title';
+  title.tabIndex = -1;
+  stack.append(scene,title);
+  const foot = el('div','lesson-footer');
+  screen.append(foot);
+  app.append(screen);
+  let timer = null, trial = null;
+
+  function grade(pass) {
+    if (pass) book.unlocked = Math.max(book.unlocked,book.page+1);
+    else book.mistakes[book.page]++;
+    click(pass?'yes':'no');
   }
-}
-function go(page) {
-  if(!Number.isInteger(page)||page<0||page>state.unlocked) return;
-  if(timer!==null) clearTimeout(timer);
-  timer=null;repairProgress=null;
-  state.page=page;
-  if(drawer.open) drawer.close();
-  resetPart();tell('');save();render({focus:true});
-}
-function showDialog(mode, step=0) {
-  const previous=drawer.open?drawer.dataset.mode:null;
-  const previousFocus=document.activeElement;
-  const body=byId('drawer-body'), title=byId('drawer-title'), controls=byId('drawer-actions');
-  let heading, content, actions;
-  switch(mode) {
-    case 'index':
-      heading='Mapa de niveles';
-      content=levelMap(state);
-      actions=button('Ajustes','settings','','secondary')+button('Volver a la hoja','close');
-      break;
-    case 'settings':
-      heading='Ajustes del cuaderno';content=settings(state,storageReady);actions=button('Volver al mapa','index');
-      break;
-    case 'reset-prompt':
-      heading='¿Abrir otro cuaderno?';content='<p>Se borrarán las respuestas de este cuaderno en este navegador.</p>';
-      actions=button('Conservarlo','settings','','secondary')+button('Empezar de nuevo','reset');
-      break;
-    case 'code':
-      heading='Mi regla en código';content=lessonCode(state);actions=button('Volver al parte','close');
-      break;
-    case 'tests':
-      heading='Pruebas del faro';content=harborLedger(state,step);
-      content+='<div class="group-turns">'+button('‹','test-group',step-1,'',step===0,'aria-label="Cargas anteriores"')+'<span>'+(step===2?'Carga 6':'Cargas '+step*3+' a '+(step*3+2))+'</span>'+button('›','test-group',step+1,'',step===2,'aria-label="Cargas siguientes"')+'</div>';
-      actions=button('Volver a mi resultado','close');
-      break;
-    default:
-      heading='Notas del guardia';content='<p>'+esc(hints[state.page][step])+'</p>';
-      actions=button(step?'Primera pista':'Otra pista','hint-page',1-step,'secondary')+button('Volver a la hoja','close');
+
+  function hint() {
+    const {body} = modal('Pista');
+    const [first,second] = hints[book.page];
+    const more = btn('Otra pista','secondary',()=>more.replaceWith(el('p','',second)));
+    body.append(el('p','',first),more);
   }
-  drawer.dataset.mode=mode;
-  title.textContent=heading; body.innerHTML=content;controls.innerHTML=actions;
-  controls.classList.toggle('dual',controls.children.length===2);
-  const space=body.parentElement;
-  if(previous!==mode) space.scrollTop=0;
-  if(mode==='index') {
-    byId('drawer-turns').hidden=true;
-    space.tabIndex=0;space.setAttribute('role','region');space.setAttribute('aria-label','Recorrer el mapa de niveles');
-  } else {
-    space.removeAttribute('tabindex');space.removeAttribute('role');space.removeAttribute('aria-label');
+  function compare() {
+    const {body} = modal('Mi regla en código');
+    body.innerHTML = lessonCode(book);
+    body.onclick = event => {
+      const tab = event.target.closest('[data-action=language]');
+      if (!tab) return;
+      book.lang = tab.dataset.value;
+      persistBook();
+      body.innerHTML = lessonCode(book);
+      body.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    };
   }
-  if(mode!=='code' || previous!==mode) resetPart('drawer');
-  if(!drawer.open) {byId('condition')?.blur();drawer.showModal();}
-  fitScreen();
-  if(previous===mode && mode==='code') restoreButton(drawer,previousFocus);
-  else title.focus({preventScroll:true});
-  if(mode==='index') {
-    const here=body.querySelector('[aria-current="step"]');
-    if(here) space.scrollTop=Math.max(0,here.getBoundingClientRect().top-space.getBoundingClientRect().top+space.scrollTop-(space.clientHeight-here.offsetHeight)/2);
+  function tests() {
+    const {body} = modal('Pruebas del faro');
+    body.innerHTML = harborLedger(book);
   }
-}
-function predict(pick) {
-  if(state.page!==0 || state.prediction.pick || !Object.hasOwn(answerText,pick)) return;
-  const p=state.prediction;p.pick=pick;
-  if(gate(bridgeRule,p.load)===pick) win(0);else miss();
-  save();render({announce:true});
-}
-function prove() {
-  if(repairProgress!==null) return;
-  const r=state.repair, rows=checks('carga '+r.op+' 2',bridgeLoads,n=>n>=2);
-  repairProgress=window.matchMedia('(prefers-reduced-motion: reduce)').matches?3:1;
-  r.report=false;
-  function tick() {
-    if(repairProgress===3) {
-      if(rows.every(row=>row.pass)) win(1);else miss();
-      r.report=true;repairProgress=null;timer=null;save();render({announce:true});return;
+  function replay() {
+    const {dialog,body} = modal('¿Repetir esta misión?');
+    const restart = btn('Volver a empezar','primary',()=>{
+      Object.assign(book,fresh(),{time:book.time,lang:book.lang});
+      dialog.close();
+      update();
+    });
+    body.append(el('p','','Se borrarán tus respuestas del puente y el faro.'),restart,btn('Conservarlas','secondary',()=>dialog.close()));
+  }
+
+  function draw() {
+    const template = [prediction,repair,flow,harbor,complete][book.page];
+    const view = template(book,trial);
+    const changed = screen.dataset.view !== view.key;
+    const previous = document.activeElement;
+    screen.dataset.view = view.key;
+    const newBar = progress(names[book.page],Math.min(book.page+1,4),4,book.unlocked);
+    if (book.page < 4) {
+      const help = action('Pista','text-button','idea',hint,'bridge-hint');
+      help.classList.toggle('offer',book.mistakes[book.page]>=2 && book.unlocked<=book.page);
+      newBar.append(help);
+    } else newBar.append(action('Repetir','text-button','practice',replay,'restart-bridge'));
+    bar.replaceWith(newBar);
+    bar = newBar;
+    title.textContent = view.title;
+    while (title.nextElementSibling) title.nextElementSibling.remove();
+    stack.insertAdjacentHTML('beforeend',view.body);
+    foot.innerHTML = view.actions;
+    const feedback = stack.querySelector('[data-feedback]');
+    feedback?.setAttribute('role','status');
+    setLandscape(scene,book.page>=3,signal(book,trial));
+    const source = screen.querySelector('.rule');
+    if (source && feedback) source.dataset.signal = scene.classList.contains('active')?'on':'off';
+    const sameButton = previous?.dataset.action && [...screen.querySelectorAll('[data-action]')]
+      .find(b=>b.dataset.action===previous.dataset.action && b.dataset.value===previous.dataset.value);
+    fitScreen(changed ? (feedback || title) : sameButton);
+    if (changed && !title.hidden) title.focus({preventScroll:true});
+    else if (!changed && sameButton) sameButton.focus({preventScroll:true});
+  }
+  function update() {
+    persistBook();
+    draw();
+  }
+  function prove() {
+    if (trial!==null) return;
+    const rows = checks('carga '+book.repair.op+' 2',bridgeLoads,n=>n>=2);
+    trial = reducedMotion()?rows.length:1;
+    function tick() {
+      if (trial===rows.length) {
+        grade(rows.every(row=>row.pass));
+        book.repair.report=true;
+        trial=null;
+        update();
+        return;
+      }
+      draw();
+      timer=setTimeout(()=>{trial++; tick();},760);
     }
-    render();timer=setTimeout(()=>{repairProgress++;tick();},300);
+    tick();
   }
-  tick();
+  function walk() {
+    const d = book.flow;
+    if (!d.yes || !d.no) return;
+    const bad = checks(bridgeRule,bridgeLoads,n=>n>=2,d).find(row=>!row.pass);
+    d.report = true;
+    d.trace = bad ? bad.load : 2;
+    if (bad) d.target = bad.branch;
+    grade(!bad);
+    update();
+  }
+  function testHarbor() {
+    const field = stack.querySelector('#condition');
+    if (!field) return;
+    field.blur();
+    book.harbor.report = true;
+    grade(harborTest(book.harbor.draft).ok);
+    update();
+  }
+  function insert(value) {
+    const field = stack.querySelector('#condition');
+    const token = value==='carga'?value:' '+value+' ';
+    if (field.value.length-(field.selectionEnd-field.selectionStart)+token.length>field.maxLength) return;
+    field.setRangeText(token,field.selectionStart,field.selectionEnd,'end');
+    book.harbor.draft = field.value;
+    persistBook();
+    field.focus({preventScroll:true});
+  }
+
+  const actions = {
+    next:()=>{if(book.page<book.unlocked){book.page++;update();}},
+    predict:pick=>{
+      if(book.prediction.pick)return;
+      book.prediction.pick=pick;
+      grade(gate(bridgeRule,book.prediction.load)===pick);
+      update();
+    },
+    'retry-load':()=>{
+      const p=book.prediction, order=[2,1,3];
+      p.load=order[(order.indexOf(p.load)+1)%order.length];
+      p.pick=null;
+      update();
+    },
+    'select-load':v=>{book.repair.load=Number(v);book.repair.last=null;update();},
+    'test-load':()=>{
+      book.repair.last=book.repair.load;
+      book.repair.found=book.repair.load===2;
+      update();
+    },
+    'retry-probe':()=>{book.repair.last=null;update();},
+    'retry-repair':()=>{book.repair.report=false;update();},
+    operator:v=>{book.repair.op=v;update();},
+    prove, walk,
+    branch:v=>{book.flow.target=v;book.flow.report=false;update();},
+    'retry-flow':()=>{book.flow.report=false;update();},
+    place:v=>{
+      const d=book.flow;
+      d[d.target]=v;
+      d.target=d.target==='yes'?'no':'yes';
+      d.report=false;
+      update();
+    },
+    trace:v=>{book.flow.trace=Number(v);update();},
+    insert, 'harbor-test':testHarbor,
+    'retry-harbor':()=>{
+      book.harbor.report=false;update();
+      stack.querySelector('#condition').focus({preventScroll:true});
+    },
+    code:compare, tests, 'return-course':resumeLesson
+  };
+  screen.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-action]');
+    if(button&&!button.disabled&&Object.hasOwn(actions,button.dataset.action))actions[button.dataset.action](button.dataset.value);
+  });
+  stack.addEventListener('input',event=>{
+    if(event.target.id==='condition'){
+      book.harbor.draft=event.target.value;
+      persistBook();
+    }
+  });
+  stack.addEventListener('keydown',event=>{
+    if(event.target.id==='condition'&&event.key==='Enter'&&!event.isComposing){
+      event.preventDefault();testHarbor();
+    }
+  });
+  draw();
+  return ()=>clearTimeout(timer);
 }
-function walk() {
-  const d=state.flow;
-  if(!d.yes||!d.no) return;
-  const bad=checks(bridgeRule,bridgeLoads,n=>n>=2,d).find(row=>!row.pass);
-  d.report=true;
-  if(bad) {d.target=bad.branch;d.trace=bad.load;miss();}
-  else {d.trace=2;win(2);}
-  save();render({announce:true});
+
+export function beaconScreen(app, state, persist) {
+  const draft = state.beacon ??= {load:2, rule:'carga > 3', passed:[], tested:false};
+  const screen = el('section','screen guard');
+  const stack = pages(screen,'guard-body');
+  const scene = landscape();
+  const title = el('h1','','Faro Norte');
+  const controls = el('div','tokens');
+  const field = el('input');
+  field.value=draft.rule;
+  field.maxLength=90;
+  field.autocapitalize='off';field.autocomplete='off';field.spellcheck=false;
+  field.setAttribute('aria-label','Condición que enciende el Faro Norte');
+  const entry = el('label','entry');
+  entry.append(el('b','','SI'),field);
+  const rule = el('div','beacon-rule'),keys = el('div','keys');
+  keys.setAttribute('role','group');keys.setAttribute('aria-label','Signo de comparación');
+  for(const [symbol,label] of [['>','Mayor que'],['>=','Mayor o igual que'],['==','Igual a']]){
+    const key=btn(symbol,'key',()=>{
+      const sign=/(?:>=|==|<=|!=|[<>=≤≥≠])/;
+      field.value=sign.test(field.value)?field.value.replace(sign,symbol):'carga '+symbol+' 3';
+      if(draft.rule!==field.value)field.dispatchEvent(new Event('input'));
+    });
+    key.dataset.sign=symbol;key.setAttribute('aria-label',label);key.title=label;keys.append(key);
+  }
+  rule.append(entry,keys);
+  const feedback = el('p');
+  feedback.setAttribute('role','status');
+  const test = action('Probar mi regla','primary','play',()=>{field.blur();draft.tested=true;update();},'beacon-test');
+  stack.append(scene,title,el('p','','El faro necesita al menos 3 baterías. Toca un signo o edita la regla. Pruébala con las tres cargas.'),rule,controls,feedback);
+  screen.append(test);
+  app.append(screen);
+
+  function update() {
+    setLandscape(scene,true,false);
+    feedback.className='receipt';
+    feedback.textContent='Pruebas superadas · '+draft.passed.length+' de 3';
+    if(draft.tested){
+      try{
+        const on=gate(readRule(draft.rule),draft.load)==='down';
+        const pass=on===(draft.load>=3);
+        setLandscape(scene,true,on);
+        if(pass&&!draft.passed.includes(draft.load))draft.passed.push(draft.load);
+        feedback.className='record'+(pass?' ok':'');
+        const result='Con '+draft.load+', el faro '+(on?'se enciende. ':'se queda apagado. ');
+        feedback.textContent=result+(draft.passed.length===3?'Pasaste las tres pruebas. El 3 está incluido.':
+          pass?'Prueba otra carga.':draft.load===3?'El 3 también cuenta. ¿Cómo incluyes el límite?':
+          draft.load>3?'Con más de 3 debe encenderse.':'Con 2 debe esperar.');
+      }catch(e){feedback.textContent=e.message;feedback.className='record';}
+    }
+    controls.replaceChildren();
+    for(const n of [2,3,4]){
+      const option=btn((draft.passed.includes(n)?'✓ ':'')+n+' baterías','token',()=>{
+        draft.load=n;draft.tested=false;update();
+      });
+      option.setAttribute('aria-pressed',String(n===draft.load));
+      controls.append(option);
+    }
+    persist();fitScreen(draft.tested?feedback:undefined);
+  }
+  field.oninput=()=>{draft.rule=field.value;draft.tested=false;draft.passed=[];update();};
+  field.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();test.click();}};
+  update();
 }
-function testHarbor() {
-  byId('condition')?.blur();state.harbor.report=true;
-  if(harborTest(state.harbor.draft).ok) win(3);else miss();
-  save();render({focus:true,announce:true});
-}
-function insert(key) {
-  const field=byId('condition');if(!field) return;
-  const start=field.selectionStart??field.value.length, end=field.selectionEnd??start;
-  const token=key==='carga'?'carga':' '+key+' ';
-  if(field.value.length-(end-start)+token.length>field.maxLength) return;
-  field.setRangeText(token,start,end,'end');
-  state.harbor.draft=field.value;save();field.focus({preventScroll:true});
-}
-function redraw() {tell('');save();render();}
-const actions={
-  index:()=>showDialog('index'), help:()=>showDialog('help'), settings:()=>showDialog('settings'),
-  close:()=>drawer.close(),code:()=>showDialog('code'),tests:()=>showDialog('tests'),
-  'test-group':v=>showDialog('tests',Math.max(0,Math.min(2,Number(v)))),
-  'hint-page':v=>showDialog('help',Number(v)),
-  'reset-prompt':()=>showDialog('reset-prompt'),reset:()=>{state=fresh();go(0);},
-  go:v=>go(Number(v)),next:()=>go(state.page+1),predict,
-  'retry-load':()=>{const p=state.prediction;const order=[2,1,3];p.load=order[(order.indexOf(p.load)+1)%3];p.pick=null;redraw();},
-  'select-load':v=>{state.repair.load=Number(v);state.repair.last=null;redraw();},
-  'test-load':()=>{const r=state.repair;r.last=r.load;r.found=r.load===2;save();render({announce:true});if(r.found)tell('Con dos baterías el puente sigue levantado. Ahora puedes reparar la regla.');},
-  'retry-probe':()=>{state.repair.last=null;redraw();},
-  'retry-repair':()=>{state.repair.report=false;redraw();},
-  operator:v=>{if(operators.includes(v)&&repairProgress===null){state.repair.op=v;redraw();}},
-  prove,walk,
-  branch:v=>{state.flow.target=v;state.flow.report=false;redraw();},
-  'retry-flow':()=>{state.flow.report=false;redraw();},
-  place:v=>{const d=state.flow;d[d.target]=v;d.target=d.target==='yes'?'no':'yes';d.report=false;redraw();},
-  trace:v=>{state.flow.trace=Number(v);save();render({announce:true});},
-  insert,'harbor-test':testHarbor,
-  'retry-harbor':()=>{state.harbor.report=false;redraw();byId('condition').focus({preventScroll:true});},
-  language:v=>{if(Object.hasOwn(languages,v)){state.lang=v;save();showDialog('code');}}
-};
-byId('open-index').addEventListener('click',actions.index);
-help.addEventListener('click',actions.help);
-document.addEventListener('click',event=>{
-  const el=event.target.closest('button[data-action]');
-  if(el && !el.disabled && Object.hasOwn(actions,el.dataset.action)) actions[el.dataset.action](el.dataset.value);
-});
-drawer.addEventListener('click',event=>{
-  if(event.target!==drawer) return;
-  const r=drawer.getBoundingClientRect();
-  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) drawer.close();
-});
-drawer.addEventListener('change',event=>{
-  const {id,value}=event.target;
-  if(id==='time'&&hours.includes(value)){state.time=value;updateLight();}
-  if(id==='language'&&Object.hasOwn(languages,value)) state.lang=value;
-  save();
-});
-leaf.addEventListener('input',event=>{if(event.target.id==='condition'){state.harbor.draft=event.target.value;save();}});
-leaf.addEventListener('keydown',event=>{if(event.target.id==='condition'&&event.key==='Enter'&&!event.isComposing){event.preventDefault();testHarbor();}});
-window.addEventListener('pageshow',updateLight);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateLight();});
-window.setInterval(updateLight,60000);
-save();render();

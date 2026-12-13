@@ -1,4 +1,4 @@
-import {run} from './motor.mjs';
+import {run} from '../app/engine.js?v=1.3.0';
 
 export const bridgeLoads = [1, 2, 3];
 export const harborLoads = [0, 1, 2, 3, 4, 5, 6];
@@ -7,7 +7,7 @@ export const hours = ['auto', 'dawn', 'day', 'dusk', 'night'];
 export const languages = {py: 'Python', cpp: 'C++', java: 'Java'};
 export const answerText = {down: 'Baja', wait: 'Espera'};
 export const bridgeRule = 'carga >= 2';
-export const names = ['Predicción', 'Reparación', 'Diagrama', 'Muelle de Bruma', 'Parte de guardia'];
+export const names = ['Predicción', 'Reparación', 'Diagrama', 'Muelle de Bruma', 'Resumen'];
 
 export function readRule(value) {
   let text = String(value ?? '').trim().replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/≠/g, '!=').replace(/\s+/g, ' ').toLowerCase();

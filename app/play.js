@@ -1,6 +1,6 @@
-import {trailResult} from './foundations.js?v=1.2.0';
-import {run,show} from './engine.js?v=1.2.0';
-import {byId,lesson,matrix} from './route.js?v=1.2.0';
+import {trailResult} from './foundations.js?v=1.3.0';
+import {run,show} from './engine.js?v=1.3.0';
+import {byId,lesson,matrix} from './route.js?v=1.3.0';
 
 export const KEY='lumina.aprende.1';
 export const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
@@ -26,7 +26,7 @@ export function restore(storage){
           }
         }
       }
-      if(!['lesson','home','practice','gallery','summary','choice'].includes(state.page))state.page='home';
+      if(!['lesson','home','map','practice','gallery','summary','choice','bridge','beacon'].includes(state.page))state.page='home';
       return state;
     }
     const prev=JSON.parse(storage?.getItem('lumina-curso-diagramas-v1')||'null');

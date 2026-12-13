@@ -1,9 +1,9 @@
-import {languages,printLine} from './engine.js?v=1.2.0';
-import {el,btn,modal,action,primary,picker,avatar,highlight,inputBox,flowLabel,codeTools,explainProgram,functionHeader,icon} from './ui.js?v=1.2.0';
-import {orders,trailResult} from './foundations.js?v=1.2.0';
-import {animate,animateTrail,worldTheme} from './art.js?v=1.2.0';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.2.0';
-import {languageLabel} from './route.js?v=1.2.0';
+import {languages,printLine} from './engine.js?v=1.3.0';
+import {el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.3.0';
+import {orders,trailResult} from './foundations.js?v=1.3.0';
+import {animate,animateTrail,worldTheme} from './art.js?v=1.3.0';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.3.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.3.0';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';
@@ -27,7 +27,7 @@ function taskLabel(q,unit){
   if(q.kind==='piece')return q.lang==='pseudo'?'Completa la instrucción':'Completa el código';
   if(q.kind==='write')return q.lang==='pseudo'?'Escribe en pseudocódigo':q.fn?'Escribe la función':'Escribe el código';
   if(q.kind==='build')return q.flow?'Construye el diagrama':q.trail||q.git?'Ordena los pasos':'Ordena las instrucciones';
-  if(q.kind==='trail')return q.mode==='guess'?'Predice el resultado':'Antes del código';
+  if(q.kind==='trail')return q.mode==='guess'?'Predice el resultado':'Da una instrucción';
   if(q.kind==='trailPlan')return 'Crea tu algoritmo';
   if(q.kind==='visual')return 'Completa y observa el cambio';
   return unit.title;
@@ -40,22 +40,66 @@ function examplePair(pair){
   sample.append(instruction,icon('arrow'),result);
   return sample;
 }
-function putTrail(container,q,d){
+function iceOrders(q,d){
+  if(q.kind!=='trail')return d.picks;
+  if(!d.choice)return [];
+  return q.mode==='guess'?q.plan:[d.choice];
+}
+function putTrail(container,q,d,through){
   const scene=el('div','trail-scene'),canvas=el('canvas','scene'),labels=el('div','trail-labels');
   const guessing=q.mode==='guess',target=guessing?null:q.goal;
-  const steps=q.kind==='trail'?d.choice?(guessing?q.plan:[d.choice]):[]:d.picks;
-  const {positions,at,grabbed}=trailResult(q,steps),face=d.result?(d.result.ok?'ok':'miss'):'idle';
+  const plan=iceOrders(q,d),steps=plan.slice(0,through);
+  const {at,grabbed}=trailResult(q,steps);
+  // Picking up a crystal takes a step too, even though Milo stays on the same floe.
+  const positions=[q.start,...steps.map((_,i)=>trailResult(q,steps.slice(0,i+1)).at)];
+  const complete=steps.length===plan.length;
+  const face=complete&&d.result?(d.result.ok?'ok':'miss'):'idle';
+  const collected=grabbed||complete&&q.mode==='walk'&&d.result?.ok;
   const letters=['A','B','C'];
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','Milo está en '+letters[at]+(target!==null&&!grabbed?'. Cristal en '+letters[target]:''));
+  canvas.setAttribute('aria-label','Milo está en '+letters[at]+(target!==null&&!collected?'. Cristal en '+letters[target]:''));
   for(let i=0;i<3;i++)labels.append(el('span',i===at?'on-ice':'',letters[i]));
   scene.append(canvas,labels);container.append(scene);
-  if(guessing){
+  if(guessing&&through===undefined){
     const plan=el('div','given-plan');
     q.plan.forEach((step,i)=>plan.append(el('span','',(i+1)+' · '+step)));
     container.append(plan);
   }
-  return ()=>animateTrail(canvas,positions,target,face,grabbed||q.mode==='walk'&&d.result?.ok);
+  const from=through!==undefined?Math.max(0,through-1):d.result?0:Math.max(0,steps.length-1);
+  return ()=>animateTrail(canvas,positions,target,face,collected,(step,finished)=>{
+    [...labels.children].forEach((label,i)=>label.classList.toggle('on-ice',i===positions[step]));
+    const commands=scene.parentElement.querySelectorAll('.given-plan span,.plan-slots .filled,.placed');
+    commands.forEach((node,i)=>node.classList.toggle('running',!finished&&step===i));
+  },from);
+}
+function explainTrail(q,d){
+  const {dialog,body}=modal('Los pasos de Milo');
+  const commands=iceOrders(q,d);
+  const instructions=['Mover a la izquierda','Mover a la derecha','Recoger el cristal'];
+  const nodes=['Inicio · '+('ABC'[q.start]),...commands.map(s=>instructions[orders.indexOf(s)]),'Fin · '+('ABC'[trailResult(q,commands).at])];
+  const board=el('div'),path=el('div','ice-path');
+  const player=playback(dialog,draw);
+  let stop=()=>{},previous=-1;
+  dialog.addEventListener('close',()=>stop());
+  nodes.forEach((label,i)=>{
+    const type=i===0||i===nodes.length-1?'terminal':'process';
+    path.append(btn(label,'flow-shape '+type,()=>player.go(i)));
+  });
+  body.append(board,el('p','note','Los óvalos marcan el inicio y el fin. Cada rectángulo es una orden. Toca un paso para verlo.'),path,el('div'));
+  function draw(i){
+    if(previous!==i){
+      previous=i;stop();
+      board.replaceChildren();
+      stop=putTrail(board,q,d,i)();
+      [...path.children].forEach((node,n)=>{
+        if(n===i)node.setAttribute('aria-current','step');
+        else node.removeAttribute('aria-current');
+      });
+    }
+    body.lastElementChild.replaceWith(player.controls(nodes.length));
+    fitScreen(path);
+  }
+  player.go(0);
 }
 function gridView(q,d){
   const box=el('div','board-wrap'),grid=el('div','board'),p=pathFor(q,d.picks);
@@ -63,7 +107,16 @@ function gridView(q,d){
   for(let y=0;y<3;y++)for(let x=0;x<3;x++){
     const cell=el('div','cell');
     if(p.walls.some(a=>a[0]===x&&a[1]===y))cell.append(el('i','rock'));
-    else if(here[0]===x&&here[1]===y)cell.append(avatar(p.reached?'ok':'idle'));
+    else if(here[0]===x&&here[1]===y){
+      const milo=avatar(p.reached?'ok':'idle');
+      const from=p.path.at(-2);
+      if(from){
+        milo.style.setProperty('--from-x',(from[0]-x)*138+'%');
+        milo.style.setProperty('--from-y',(from[1]-y)*150+'%');
+        milo.classList.add('hop');
+      }
+      cell.append(milo);
+    }
     else if(p.goal[0]===x&&p.goal[1]===y)cell.append(el('i','crystal'));
     else if(p.path.some(a=>a[0]===x&&a[1]===y))cell.append(el('i','trail'));
     grid.append(cell);
@@ -172,42 +225,26 @@ function dragPiece(chip,container,onMove){
   }
   chip.onpointerup=end;chip.onpointercancel=end;
 }
-export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
+export function lessonScreen(app,state,{render,persist,changeLang,click}){
   const {s,d,q,unit,item}=active(state);
   const locked=!!d.result?.ok;
-  const section=el('section','lesson-page'),bar=el('header','lesson-bar');
+  const section=el('section','screen lesson-page');
   section.dataset.kind=q.kind;
-  const region=worldTheme(unit.theme);
-  const map=action('Ruta','back-route','route',()=>go('home'),'route');
-  const meter=el('div','meter');
-  const fill=el('i');fill.style.width=((s.at+(locked?1:.25))/s.items.length*100)+'%';meter.append(fill);
-  meter.setAttribute('role','progressbar');meter.setAttribute('aria-label','Avance de la lección');
-  meter.setAttribute('aria-valuenow',String(Math.round((s.at+Number(locked))*100/s.items.length)));
-  bar.append(map,meter,el('span','ordinal',(s.at+1)+' / '+s.items.length));
-  if(!unit.specialty&&!unit.intro&&!locked)bar.append(picker(state.lang,changeLang));
-  else bar.append(el('strong','fixed-lang',languageLabel(unit,state.lang)));
-  section.append(bar);
-  const body=el('div','lesson-body'),top=el('div','lesson-heading');
-  const eyebrow=el('div','eyebrow',(item.again?'Repaso · ':'')+taskLabel(q,unit));
+  section.classList.toggle('solved',locked);
+  section.append(progress((item.again?'Repaso · ':'')+taskLabel(q,unit),s.at+1,s.items.length,s.at+Number(locked)));
+  const body=pages(section,'lesson-body'),top=el('div','lesson-heading');
   const title=el('h1','',q.prompt);title.id='task-title';
-  top.append(el('div','lesson-location',region.label+' · '+region.clock),eyebrow,title,el('p','lead',q.tip));body.append(top);
+  top.append(title);
+  if(!locked||unit.id==='pasos')top.append(el('p','lead',q.tip));
+  body.append(top);
   if(q.examplePair&&!d.choice)body.append(examplePair(q.examplePair));
   if(q.examplePair)section.classList.add('contrast-lesson');
-  const working=el('div','working'),more=el('div','small-tools');
+  const working=body,more=el('div','small-tools');
   let launch=()=>()=>{};
   function refresh(){persist();render(false);}
   function judge(){
     if(d.result?.ok)return;
     const res=submit(state);click(res.ok?'yes':'no');persist();render(false);
-    requestAnimationFrame(()=>{
-      const f=document.getElementById('feedback');
-      if(!f)return;
-      const tools=document.querySelector('.lesson-body');
-      if(tools&&tools.getBoundingClientRect().bottom>f.getBoundingClientRect().top){
-        const extra=tools.getBoundingClientRect().bottom-f.getBoundingClientRect().top+12;
-        window.scrollBy(0,extra);
-      }
-    });
   }
   function edit(){d.result=null;persist();}
   function choose(choice){
@@ -251,11 +288,6 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
       }
     }
     working.append(bank);
-    if(q.mode==='walk'&&!d.choice){
-      const intro=el('div','opening-note');
-      intro.append(icon('flag'),el('span','','En esta lección vas a dar una orden, predecir qué pasa y crear tu propio plan.'));
-      working.append(intro);
-    }
   }else if(q.kind==='search'){
     working.append(searchView(q,d,pos=>{
       if(locked)return;
@@ -304,9 +336,11 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
     else{update();working.append(side);}
     working.append(box);
     if(q.example&&!locked){
-      const example=el('details','example');example.open=d.showExample;
-      example.append(el('summary','',q.lang==='pseudo'?'Ver un ejemplo':'Ver ejemplo de sintaxis'),highlight(q.example));
-      example.ontoggle=()=>{if(example.open&&!d.showExample){d.showExample=true;persist();}};working.append(example);
+      more.append(action('Ejemplo','text-button','book',()=>{
+        if(!d.showExample){d.showExample=true;persist();}
+        const {body:sample}=modal(q.lang==='pseudo'?'Ejemplo en pseudocódigo':'Ejemplo de sintaxis');
+        sample.append(el('p','lead',q.tip),highlight(q.example));
+      },'example'));
     }
   }else if(q.kind==='webtest'){
     working.append(webPreview(q,d,refresh,judge));
@@ -315,8 +349,9 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
       const item=el('span',d.phase>i?'passed':d.phase===i?'next':'',label);item.prepend(icon(d.phase>i?'check':'flag'));milestones.append(item);
     });working.append(milestones);
   }else if(q.kind==='build'){
-    const zone=el('div','assembly'+(q.flow?' flow-assembly':'')+(q.sep==='\n'?' full-lines':''));
-    const bank=el('div','word-bank'+(q.sep==='\n'?' full-lines':''));
+    const form=q.trail?' route-steps':q.sep==='\n'?' full-lines':'';
+    const zone=el('div','assembly'+(q.flow?' flow-assembly':'')+form);
+    const bank=el('div','word-bank'+form);
     const stage=el('div','scene-wrap');
     if(q.trail)launch=putTrail(working,q,d);
     else if(q.markup)working.append(webPreview(q,d,refresh,judge));
@@ -333,11 +368,14 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
       if(q.flow){
         const shape=word.startsWith('¿')?'diamond':/^(Leer|Mostrar|Devolver)/i.test(word)?'io':'process';
         b.append(flowLabel(word,shape));
+        b.style.setProperty('--step',i);
       }
       b.disabled=locked;b.dataset.placed=i;
       dragPiece(b,zone,to=>move(word,i,to));zone.append(b);
     });
-    if(d.picks.length<q.words.length)zone.append(el('span','slot-empty',q.flow?'＋ Añadir paso':'…'));
+    if(q.trail){
+      for(let i=d.picks.length;i<q.words.length;i++)zone.append(el('span','slot-empty','Paso '+(i+1)));
+    }else if(d.picks.length<q.words.length)zone.append(el('span','slot-empty',q.flow?'＋ Añadir paso':'…'));
     if(q.flow){
       if(q.loopFlow&&locked){
         zone.classList.add('loop-complete');
@@ -396,14 +434,18 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
     tip.append(action('¿Cómo se escribe en cada lenguaje?','text-button','code',()=>introductoryExample(state.lang,changeLang),'languages'));
     working.append(tip);
   }
-  body.append(working);
+  const foot=el('div','lesson-footer');
+  const ice=unit.id==='pasos'&&locked;
   const canTrace=q.kind==='write'||q.kind==='predict'&&d.choice||q.kind==='piece'&&d.choice||q.kind==='build'&&q.cases&&d.picks.length;
-  if(canTrace)more.append(action('Paso a paso','text-button','trace',()=>explainProgram(program(q,d),q.lang,q.cases||[[q.input||{},[]]],!!q.fn||!!q.code?.includes('return '),d.result?.caseAt||0),'trace'));
+  if(canTrace||ice){
+    const inspect=ice?()=>explainTrail(q,d):()=>explainProgram(program(q,d),q.lang,q.cases||[[q.input||{},[]]],!!q.fn||!!q.code?.includes('return '),d.result?.caseAt||0);
+    const pair=locked||q.kind==='write'&&!more.children.length;
+    if(pair)foot.classList.add('paired');
+    (pair?foot:more).append(action('Paso a paso',pair?'secondary':'text-button','trace',inspect,'trace'));
+  }
   if(!locked&&d.attempts>=2&&!d.hint)more.append(action('Pedir una pista','text-button','idea',()=>{d.hint=true;refresh();},'hint'));
   if(more.children.length)body.append(more);
   if(!locked&&d.hint)body.append(el('p','tip','Milo · '+q.hint));
-  section.append(body);
-  const foot=el('div','lesson-footer');
   if(d.result){
     const box=el('div','response '+(locked?'correct':'incorrect'));box.id='feedback';box.setAttribute('role','status');
     const lead=el('div','response-title');lead.append(icon(locked?'check':'idea'),el('strong','',locked?(s.at===0?'¡Lo lograste!':'¡Bien hecho!'):'Inténtalo de nuevo'));
@@ -411,10 +453,10 @@ export function lessonScreen(app,state,{render,persist,go,changeLang,click}){
     box.append(lead,el('p','',d.result.message));
     if(d.result.context)box.append(el('small','',d.result.context));
     if(d.result.retry)box.append(el('small','','Lo practicarás con otro ejemplo antes de cerrar la lección.'));
-    foot.append(box);
+    body.append(box);
   }
-  if(locked)foot.append(primary(s.at+1===s.items.length?'Ver mi resultado':'Continuar',()=>{advance(state);persist();render();}));
-  else if(q.kind==='write'||q.kind==='webcode')foot.append(action(q.lang==='pseudo'?'Probar mi plan':'Probar mi código','primary','play',()=>{document.activeElement?.blur();judge();},'run'));
+  if(locked)foot.append(primary(s.at+1===s.items.length?'Terminar':'Continuar',()=>{advance(state);persist();render();}));
+  else if(q.kind==='write'||q.kind==='webcode')foot.append(action(foot.children.length?'Probar':q.lang==='pseudo'?'Probar mi plan':'Probar mi código','primary','play',()=>{document.activeElement?.blur();judge();},'run'));
   if(foot.children.length)section.append(foot);
   app.append(section);
   return launch();

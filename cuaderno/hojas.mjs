@@ -1,4 +1,4 @@
-import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, names, operators, snippet} from './logica.mjs';
+import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.3.0';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
@@ -18,7 +18,7 @@ function note(title, text, ok=false) {
   return '<div class="record '+(ok?'ok':'')+'" data-feedback><strong>'+esc(title)+'</strong><p>'+esc(text)+'</p></div>';
 }
 function stamps(action, small=false) {
-  const stamp=(key,src,width)=>button('<img alt="" width="'+width+'" height="182" src="./arte/'+src+'.webp">',action,key,'stamp',false,'aria-label="'+answerText[key]+'"');
+  const stamp=(key,src,width)=>button('<img alt="" width="'+width+'" height="182" src="./cuaderno/arte/'+src+'.webp">',action,key,'stamp',false,'aria-label="'+answerText[key]+'"');
   return '<div class="stamps '+(small?'small-stamps':'')+'" role="group" aria-label="'+(small?'Estampar en la rama seleccionada':'Estampar mi predicción')+'">'+stamp('down','sello-baja',220)+stamp('wait','sello-espera',203)+'</div>';
 }
 function loads(action, current, label, units=false) {
@@ -31,11 +31,11 @@ function ledger(rows, words=answerText, visible=rows.length) {
 
 export function prediction(s) {
   const p=s.prediction;
-  const meter='<div class="meter"><span>Carga actual</span><strong>'+p.load+'</strong></div>';
-  if(!p.pick) return page('¿Baja el puente?',rule(bridgeRule)+meter+'<p>La carga cuenta las baterías. Lee <code>&gt;=</code> como «al menos» y estampa tu predicción.</p>',stamps('predict'),'predict');
+  const meter='<div class="load-readout">Carga actual <strong>'+count(p.load)+'</strong></div>';
+  if(!p.pick) return page('¿Baja el puente?',rule(bridgeRule)+meter+'<p>Lee <code>&gt;=</code> como «al menos». Toca el sello que indica qué hará el puente.</p>',stamps('predict'),'predict');
   const real=gate(bridgeRule,p.load), ok=p.pick===real;
   const why={1:'Una batería queda por debajo del mínimo de dos. La señal sigue roja.',2:'Dos baterías alcanzan el mínimo de dos. La señal se pone verde.',3:'Tres baterías superan el mínimo de dos. La señal se pone verde.'};
-  return page('¿Baja el puente?',rule(bridgeRule)+'<p class="receipt">'+count(p.load)+' · Tu sello <b>'+answerText[p.pick]+'</b></p>'+note(real==='down'?'El puente baja.':'El puente espera.',why[p.load],ok),button(ok?'Pasar la hoja':'Predecir con otra carga',ok?'next':'retry-load'),'prediction-result');
+  return page('¿Baja el puente?',rule(bridgeRule)+'<p class="receipt">'+count(p.load)+' · Tu sello <b>'+answerText[p.pick]+'</b></p>'+note(real==='down'?'El puente baja.':'El puente espera.',why[p.load],ok),button(ok?'Siguiente reto':'Probar otra carga',ok?'next':'retry-load'),'prediction-result');
 }
 
 export function repair(s, progress=null) {
@@ -68,7 +68,7 @@ function diagram(d, walked) {
     const name=answerText[d[branch]]??'Estampar aquí';
     return '<div class="route '+(walked===branch?'walked':'')+'"><span class="branch">'+label+'</span>'+button(name,'branch',branch,'',false,'aria-label="Rama '+label+', '+name+'" '+pressed(!walked&&d.target===branch))+'</div>';
   });
-  return '<div class="diagram" role="group" aria-label="Diagrama de la decisión"><div class="diamond"><code>carga &gt;= 2</code></div><div class="routes">'+branches.join('')+'</div></div>';
+  return '<div class="diagram" data-path="'+(walked||'')+'" role="group" aria-label="Diagrama de la decisión"><div class="decision"><code>carga &gt;= 2</code></div><div class="routes">'+branches.join('')+'</div></div>';
 }
 export function flow(s) {
   const d=s.flow, rows=checks(bridgeRule,bridgeLoads,n=>n>=2,d);
@@ -93,14 +93,14 @@ export function harbor(s) {
   if(result.error) return page('Revisa tu regla',note('Revisa la comparación.',result.error),button('Volver a mi regla','retry-harbor'),'harbor-result');
   const verify=button('Ver las 7 pruebas','tests','','text-button');
   const top=rule(result.condition,'enciende el faro');
-  if(result.ok) return page('El faro de Bruma',top+note('El faro se enciende a partir de 4.','Tu regla pasó las siete cargas posibles, de 0 a 6 baterías.',true)+verify,button('Firmar el parte','next'),'harbor-result');
+  if(result.ok) return page('El faro de Bruma',top+note('El faro se enciende a partir de 4.','Tu regla pasó las siete cargas posibles, de 0 a 6 baterías.',true)+verify,button('Terminar misión','next'),'harbor-result');
   const m=result.mismatch;
   return page('Revisa tu regla',top+note('Prueba con '+count(m.load)+'.','Tu regla '+(m.actual==='down'?'enciende el faro.':'deja el faro apagado.')+' Con '+m.load+' debe '+(m.wanted==='down'?'encenderse.':'seguir apagado.'))+verify,button('Corregir mi regla','retry-harbor'),'harbor-result');
 }
 export function complete(s) {
   const cond=harborTest(s.harbor.draft).condition??'carga > 3';
   const rules='<table><tbody><tr><th scope="row">Puente</th><td><code>'+esc(bridgeRule)+'</code></td></tr><tr><th scope="row">Faro</th><td><code>'+esc(cond)+'</code></td></tr></tbody></table>';
-  return page('Parte de guardia','<span class="signed">Servicio restablecido</span><p>Dejaste el puente operativo y encendiste el faro del muelle.</p>'+rules+button('Mi regla en código','code','','secondary'),button('Volver al mapa','index'),'signed');
+  return page('Misión cumplida','<span class="signed">Servicio restablecido</span><p>El puente baja con 2 o más baterías. El faro de Bruma se enciende a partir de 4.</p>'+rules+button('Mi regla en código','code','','secondary'),button('Continuar el curso','return-course'),'signed');
 }
 
 export const hints=[
@@ -110,26 +110,13 @@ export const hints=[
   ['Prueba tu idea con 3 y con 4. Con 3 el faro sigue apagado. Con 4 se enciende.','Piensa en la primera carga que sí enciende el faro. ¿Qué signo incluiría esa carga?'],
   ['La regla del puente incluye el límite. La del faro pide superarlo.','En «Mi regla en código» puedes ver cómo escribir la misma decisión en otro lenguaje.']
 ];
-export function levelMap(s) {
-  const entries=names.map((name,i)=>{
-    const here=i===s.page, locked=i>s.unlocked, done=i<s.unlocked||s.unlocked===4;
-    const status=here?'Estás aquí':locked?'Por abrir':done?'Firmada':'Disponible';
-    const mark='<span class="station-mark" aria-hidden="true">'+(i<4?i+1:'✦')+'</span>';
-    return '<li class="station '+(here?'current':locked?'locked':'open')+'">'+button(mark+'<span class="station-name">'+esc(name)+'<small>'+status+'</small></span>','go',i,'station-button',locked,(here?'aria-current="step" ':'')+'aria-label="'+esc(name)+', '+status+'"')+'</li>';
-  });
-  return '<ol class="level-map" aria-label="Hoja por hoja">'+entries.join('')+'</ol>';
-}
-export function settings(s, stored) {
-  const select=(id,label,items,current)=>'<div class="select-row"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+Object.entries(items).map(([k,v])=>'<option value="'+k+'" '+(k===current?'selected':'')+'>'+v+'</option>').join('')+'</select></div>';
-  return select('time','Luz del paisaje',{auto:'Hora del dispositivo',dawn:'Amanecer',day:'Día',dusk:'Atardecer',night:'Noche'},s.time)+select('language','Lenguaje para el código',languages,s.lang)+'<p>'+(stored?'Tu avance se guarda en este navegador.':'El guardado está desactivado en este navegador. Tus respuestas duran mientras esta pestaña siga abierta.')+'</p>'+(s.unlocked===4?button('Empezar otro cuaderno','reset-prompt','','text-button'):'');
-}
 export function lessonCode(s) {
   const cond=harborTest(s.harbor.draft).condition??'carga > 3';
   const tabs=Object.entries(languages).map(([id,label])=>button(label,'language',id,'token',false,pressed(s.lang===id))).join('');
   return '<div class="tokens" role="group" aria-label="Lenguaje">'+tabs+'</div><p><code>carga</code> contiene el número entero de baterías.</p><pre class="written-code"><code>'+esc(snippet(cond,s.lang))+'</code></pre>';
 }
-export function harborLedger(s, group) {
+export function harborLedger(s) {
   const rows=harborTest(s.harbor.draft).rows;
   if(!rows) return '';
-  return ledger(rows.slice(group*3,group*3+3),dockWords);
+  return ledger(rows,dockWords);
 }

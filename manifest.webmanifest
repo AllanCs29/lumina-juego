@@ -3,11 +3,11 @@
   "name": "Lúmina · Aprende programando",
   "short_name": "Lúmina",
   "lang": "es-MX",
-  "start_url": "./aprender.html",
+  "start_url": "./jugar.html",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#10191d",
-  "background_color": "#10191d",
+  "theme_color": "#351d27",
+  "background_color": "#351d27",
   "orientation": "portrait-primary",
   "categories": [
     "education",
@@ -15,7 +15,13 @@
   ],
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./assets/milo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg?v=1.3.0",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

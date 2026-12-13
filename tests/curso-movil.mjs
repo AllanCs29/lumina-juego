@@ -42,7 +42,18 @@ async function press(locator){
 }
 const tap=name=>press(action(name));
 const current=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);
-const overflow=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Se sale de la pantalla');
+const overflow=async()=>{
+  const issue=await page.evaluate(async()=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const root=document.documentElement,nav=document.querySelector('.bottom');
+    if(root.scrollWidth>innerWidth+1||root.scrollHeight>innerHeight+1)return 'La pantalla se desliza';
+    if(!nav||nav.children.length!==4||nav.getBoundingClientRect().bottom>innerHeight+1)return 'Menú inaccesible';
+    const space=document.querySelector('.screen .page-space');
+    if(space&&space.firstElementChild.offsetHeight>space.clientHeight+2)return 'Contenido recortado';
+    return null;
+  });
+  assert.equal(issue,null);
+};
 async function pick(field,value){
   const options=$('[data-'+field+']');
   const arr=await options.evaluateAll((els,f)=>els.map(e=>e.dataset[f]),field);
@@ -173,9 +184,22 @@ async function solve(q,s,item){
     await tap('reset-demo');await press($('.demo-btn'));
   }else assert.fail(q.prompt);
   await $('#feedback.correct').waitFor();await overflow();
+  if(s.id==='pasos'&&i===0&&!item.again){
+    await tap('trace');
+    assert.equal(await $('.ice-path button').count(),3);
+    assert.match(await $('.ice-path [aria-current]').innerText(),/Inicio/);
+    await press($('.ice-path button').nth(1));
+    assert.equal(await $('dialog .on-ice').innerText(),'C');
+    await tap('trace-back');await tap('trace-play');
+    await $('.ice-path button:last-child[aria-current]').waitFor();
+    assert.match(await action('trace-play').innerText(),/Reproducir/);
+    await shot('pasos-milo');await tap('close');
+  }
   if(first&&i===0){
     await shot('resultado');await tap('trace');assert.equal(await $('.flow-shape').count(),3);
-    await press($('.pseudo summary'));assert.match(await $('.pseudo li').first().innerText(),/Hola/);
+    await press(page.getByRole('button',{name:'Ver pseudocódigo'}));
+    assert.match(await $('dialog').last().locator('.memory').first().innerText(),/Hola/);
+    await press(action('close').last());await page.waitForFunction(()=>document.querySelectorAll('dialog').length===1);
     await tap('close');
   }
   if(s.id==='entradas'&&q.flow){
@@ -186,6 +210,33 @@ async function solve(q,s,item){
   if(s.id==='balance'&&q.kind==='write'&&!item.again)assert.equal((await current()).done.balance,undefined);
   await tap('continue');
 }
+async function playBridge(){
+  where='Misión del puente y el faro';
+  const location=page.url();
+  await press($('[data-action="predict"][data-value="down"]'));
+  assert(await $('.landscape.active').count());
+  await shot('puente-baja');await overflow();await tap('next');
+  await tap('test-load');await press(await pick('value','>='));await tap('prove');
+  await tap('next');
+  await press($('[data-action="place"][data-value="down"]'));
+  await press($('[data-action="place"][data-value="wait"]'));
+  await tap('walk');
+  for(const [n,branch] of [[1,'no'],[2,'yes']]){
+    await press($('[data-action="trace"][data-value="'+n+'"]'));
+    assert.equal(await $('.diagram').getAttribute('data-path'),branch);
+    assert.equal(!!await $('.landscape.active').count(),n===2);
+    await overflow();
+  }
+  await shot('ramas');await tap('next');
+  await $('#condition').fill('carga >= 3');await tap('harbor-test');
+  assert.match(await $('[data-feedback]').innerText(),/Con 3 debe seguir apagado/);
+  await tap('retry-harbor');await $('#condition').fill('carga > 3');
+  await page.reload();assert.equal(await $('#condition').inputValue(),'carga > 3');
+  await tap('harbor-test');await shot('faro');await overflow();
+  await tap('tests');assert.equal(await $('.ledger tbody tr').count(),7);
+  await tap('close');await tap('next');await tap('return-course');
+  assert.equal(page.url(),location);assert.equal((await current()).active,'voz');
+}
 try{
   where='Partida antigua de C++';
   const old=empty('cpp');
@@ -193,19 +244,22 @@ try{
   active(old).d.choice='"Nube"';submit(old);
   active(old).d.result.message='Explicación de la versión anterior';
   delete old.revision;delete old.returning;delete old.followBase;
-  await page.goto(url+'index.html');await $('#task-title').waitFor();
+  await page.goto(url+'index.html');await $('.start-body').waitFor();
   await page.evaluate(([key,raw])=>localStorage.setItem(key,raw),[KEY,JSON.stringify(old)]);
-  await page.goto(url+'logica.html?v=1.2.0');await $('.trail-scene').waitFor();await tap('route');
+  await page.goto(url+'logica.html?v=1.2.0');await $('.start-body').waitFor();await tap('route');
   await tap('alternate');assert.equal(await $('#language').inputValue(),'cpp');
   assert.equal((await current()).xp,10);assert.match(await $('#feedback').innerText(),/comillas/);
   await shot('nube-guardado');await press(await pick('choice','Nube'));await $('#feedback.correct').waitFor();
   await page.evaluate(k=>localStorage.removeItem(k),KEY);
   where='Partida nueva';
-  await page.goto(url+'logica.html?v=1.2.0');await $('.trail-scene').waitFor();await page.evaluate(()=>document.fonts.ready);
+  await page.goto(url+'jugar.html');await $('.start-body').waitFor();await page.evaluate(()=>document.fonts.ready);
   await overflow();await shot('inicio');
   await page.setViewportSize({width:320,height:658});await overflow();await shot('compacto');
-  await tap('route');await overflow();await press($('[data-unit="mensajes"]'));await $('dialog[open]').waitFor();await tap('close');
-  await page.setViewportSize({width:390,height:844});await shot('mapa');await tap('start');
+  await tap('route');await overflow();
+  await $('.map-list').evaluate(map=>{map.scrollTop=map.scrollHeight;});
+  await action('locate').waitFor();await tap('locate');await action('locate').waitFor({state:'hidden'});
+  await press($('[data-unit="mensajes"]'));await $('dialog[open]').waitFor();await tap('close');
+  await page.setViewportSize({width:390,height:844});await shot('mapa');await tap('home');await tap('start');
   while(count<exerciseCount()+12){
     const state=await current();
     if(state.page==='summary'){
@@ -217,11 +271,12 @@ try{
       if(state.summary.id==='reporte')break;
       continue;
     }
+    if(state.page==='bridge'){await playBridge();continue;}
     if(state.page==='choice'){
-      where='elección';await shot('especialidades');await tap('choose-web');await tap('start');continue;
+      where='elección';await shot('especialidades');await tap('choose-web');continue;
     }
-    if(state.page==='home'&&state.done.habito){
-      where='segunda especialidad';await tap('choose-data');await tap('start');continue;
+    if(state.page==='map'&&state.done.habito){
+      where='segunda especialidad';await tap('choose-data');continue;
     }
     assert.equal(state.page,'lesson');
     const s=state.sessions[state.key],item=s.items[s.at],q=lesson(s.id,state.lang,item.seed)[item.index];
@@ -238,28 +293,44 @@ try{
   assert(await $('.task-list input').first().isChecked());
   await tap('gallery');await tap('sandbox');await $('dialog textarea').fill('System.out.println(6 * 7);');
   assert.equal(await $('.console-out').innerText(),'42');await tap('close');
-  await tap('practice');await press($('.practice-row').filter({hasText:'Tu primer programa'}).first());await $('#task-title').waitFor();
+  await tap('practice');await $('#review-repeat').selectOption({label:'Tu primer programa'});
+  await tap('repeat');await $('#task-title').waitFor();
   await $('#language').selectOption('py');
   const bookmark=(await current()).key;
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const cache=await caches.open('lumina-app-1.2.0-cuaderno-2'),entry=await cache.match(new URL('index.html',document.baseURI).href);
-    return {files:(await cache.keys()).length,course:(await entry.text()).includes('app/main.js?v=1.2.0'),station:!!(await cache.match(new URL('estacion-03.html',document.baseURI).href))};
+    const v='1.3.0',cache=await caches.open('lumina-app-'+v);
+    const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
+      const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
+      return (await r.text()).includes('app/main.js?v='+v);
+    }));
+    return {files:(await cache.keys()).length,games};
   });
-  assert.equal(cached.files,38);assert.equal(cached.course,true);assert.equal(cached.station,true);
+  assert.equal(cached.files,32);assert.deepEqual(cached.games,[true,true]);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});await $('#task-title').waitFor();
   assert.equal((await current()).key,bookmark);assert.equal(await $('#language').inputValue(),'py');
   await overflow();
-  where='cuaderno sin conexión';
-  await tap('route');await press(page.getByRole('link',{name:'Abrir cuaderno'}));
-  await press(page.getByRole('button',{name:'Baja',exact:true}));
+  where='Enlaces anteriores sin conexión';
+  await page.goto(url+'aprender.html');await $('.start-body').waitFor();await overflow();
+  await page.goto(url+'cuaderno/');await action('return-course').waitFor();
+  await tap('route');await press($('[data-bridge="0"]'));
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.getByRole('button',{name:'Pasar la hoja'}).waitFor();
+  await page.getByRole('button',{name:'Siguiente reto'}).waitFor();
   assert.match(await $('[data-feedback]').innerText(),/El puente baja/);
+  await tap('home');await tap('start');assert.equal((await current()).key,bookmark);
+  await page.goto(url+'estacion-03.html');await action('beacon-test').waitFor();
+  await press($('[data-sign=">="]'));
+  for(const n of [2,3,4]){
+    await press(page.getByRole('button',{name:n+' baterías',exact:true}));
+    await tap('beacon-test');
+    assert.equal(!!await $('.landscape.active').count(),n>=3);
+  }
+  await page.reload();
+  assert.match(await $('.record').innerText(),/Pasaste las tres pruebas/);
   await overflow();assert.deepEqual(errors,[]);
   console.log(kind+' · '+count+' retos con gestos reales, '+downloaded+' descargas. Rutas, trazas, repaso y recarga sin conexión verificados.');
 }catch(e){

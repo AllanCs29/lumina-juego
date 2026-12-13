@@ -1,6 +1,7 @@
-import {show,run,languages,signature} from './engine.js?v=1.2.0';
-import {portrait} from './art.js?v=1.2.0';
-import {describeInput,display} from './play.js?v=1.2.0';
+import {show,run,languages,signature} from './engine.js?v=1.3.0';
+import {portrait} from './art.js?v=1.3.0';
+import {describeInput,display} from './play.js?v=1.3.0';
+import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.3.0';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;
@@ -13,6 +14,11 @@ export function btn(text,cls,action,identifier){
 }
 export function icon(name){
   const paths={
+    home:'M2 11L12 3l10 8 M5 10v10h5v-6h4v6h5V10',
+    bridge:'M2 18h20 M4 5v15 M20 5v15 M4 6Q12 19 20 6 M9 11v7 M15 11v7',
+    target:'M21 12a9 9 0 1 1 0-.1 M17 12a5 5 0 1 1 0-.1 M12 12h.01',
+    beacon:'M6 21l3-11h6l3 11H6z M8 10V6l4-4 4 4v4z M7 6h10 M2 7l3 1 M22 7l-3 1 M8 16l8-2',
+    pause:'M8 5v14 M16 5v14',
     route:'M4 19l5-2 6 2 5-2V5l-5 2-6-2-5 2z M9 5v12 M15 7v12',
     arrow:'M4 12h15 M13 5l7 7-7 7',back:'M20 12H5m6-7-7 7 7 7',
     down:'M6 9l6 6 6-6',check:'M4 12l5 5L20 6',x:'M6 6l12 12 M18 6L6 18',
@@ -41,6 +47,15 @@ export function action(text,cls,type,handler,id){
 export function primary(text,handler,id='continue'){
   const b=btn(text,'primary',handler,id);b.append(icon('arrow'));return b;
 }
+export function progress(label, step, total, completed) {
+  const bar=el('div','lesson-bar');
+  const meter=el('progress','meter');
+  meter.max=total;
+  meter.value=completed;
+  meter.setAttribute('aria-label','Retos completados');
+  bar.append(el('strong','eyebrow',label),meter,el('span','ordinal',step+' / '+total));
+  return bar;
+}
 export function avatar(face='ok'){
   const c=el('canvas','milo');c.setAttribute('aria-hidden','true');portrait(c,face);return c;
 }
@@ -62,28 +77,73 @@ export function highlight(source){
   return code;
 }
 export function modal(title){
-  const dialog=el('dialog','sheet'),head=el('div','sheet-head'),body=el('div','sheet-body');
+  const dialog=el('dialog','sheet'),head=el('div','sheet-head');
   const heading=el('h2','',title);heading.id='modal-title-'+document.querySelectorAll('dialog').length;dialog.setAttribute('aria-labelledby',heading.id);
   const close=action('','icon-only','x',()=>dialog.close(),'close');close.setAttribute('aria-label','Cerrar');
-  head.append(heading,close);dialog.append(head,body);document.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
-  dialog.showModal();return {dialog,body};
+  head.append(heading,close);dialog.append(head);
+  const body=pages(dialog,'sheet-body');
+  document.body.append(dialog);
+  const updates=new MutationObserver(queueFit);
+  updates.observe(body,{childList:true,subtree:true});
+  dialog.addEventListener('close',()=>{updates.disconnect();dialog.remove();queueFit();});
+  dialog.addEventListener('click',e=>{
+    if(e.target!==dialog)return;
+    const box=dialog.getBoundingClientRect();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();
+  });
+  dialog.showModal();
+  return {dialog,body};
 }
 export function flowLabel(label,kind='process'){
   const node=el('div','flow-shape '+kind);node.append(el('span','',label));return node;
 }
+export function playback(dialog,draw){
+  let i=0,timer=null;
+  const stop=()=>{clearInterval(timer);timer=null;};
+  const go=index=>{stop();i=index;draw(i);};
+  dialog.addEventListener('close',stop);
+  function controls(count){
+    const buttons=el('div','trace-buttons');
+    const prev=action('','secondary','back',()=>go(i-1),'trace-back');
+    prev.disabled=i===0;prev.setAttribute('aria-label','Paso anterior');
+    const next=action('','secondary',i===count-1?'practice':'arrow',()=>go((i+1)%count),'trace-next');
+    next.setAttribute('aria-label',i===count-1?'Volver al inicio':'Paso siguiente');
+    const play=action(timer?'Pausar':'Reproducir','primary',timer?'pause':'play',()=>{
+      if(timer)stop();
+      else {
+        if(i===count-1)i=0;
+        timer=setInterval(()=>{
+          if(!dialog.open||document.hidden)stop();
+          else if(++i===count-1)stop();
+          draw(i);
+        },1150);
+      }
+      draw(i);
+    },'trace-play');
+    buttons.append(prev,play,next);
+    return buttons;
+  }
+  return {go,controls};
+}
 export function explainProgram(source,lang,cases=[[{},[]]],fn=false,index=0){
-  const {body}=modal('Paso a paso');let i=0,selected=index;
-  function draw(){
+  const {dialog,body}=modal('Paso a paso');
+  const player=playback(dialog,draw);
+  let selected=index;
+  let report=run(source,lang,cases[selected]?.[0]||{},fn);
+  function draw(i){
     body.replaceChildren();
-    const input=cases[selected]?.[0]||{},report=run(source,lang,input,fn),trace=report.trace;
+    const {trace}=report;
     if(cases.length>1){
       const sel=el('select','case-select');sel.setAttribute('aria-label','Cambiar datos de entrada');
       cases.forEach(([vars],idx)=>{const option=el('option','',describeInput(vars,lang));option.value=idx;sel.append(option);});
-      sel.value=selected;sel.onchange=()=>{selected=Number(sel.value);i=0;draw();};body.append(sel);
+      sel.value=selected;sel.onchange=()=>{
+        selected=Number(sel.value);
+        report=run(source,lang,cases[selected][0],fn);
+        player.go(0);
+      };body.append(sel);
     }
     if(!trace.length){body.append(el('p','note',report.error||'Completa el programa para ver el recorrido.'));return;}
-    const step=trace[i],tree=el('div','flow-strip');
+    const step=trace[i],tree=el('div','flow-strip execution');
     tree.append(flowLabel(i?'Paso '+i:'Inicio','terminal'),el('span','flow-down','↓'));
     const kind=step.op==='if'||step.op==='while'?'diamond':step.op==='read'||step.op==='print'||step.op==='return'?'io':'process';
     tree.append(flowLabel(step.raw.replace(/^SI\s+(.+)\s+ENTONCES$/i,'¿$1?'),kind),el('span','flow-down','↓'),flowLabel(step.detail,'terminal'));
@@ -91,19 +151,18 @@ export function explainProgram(source,lang,cases=[[{},[]]],fn=false,index=0){
     const mem=describeInput(step.vars,lang);
     body.append(el('div','memory',mem||'Memoria vacía'),el('p','trace-output',step.op==='return'?'Devuelve · '+show(report.value,lang):'Pantalla · '+(step.out.length?display(step.out,lang):'…')));
     if(report.error&&i===trace.length-1)body.append(el('p','error',report.error));
-    const controls=el('div','two-buttons');
-    const prev=action('Atrás','secondary','back',()=>{i--;draw();},'trace-back');prev.disabled=i===0;
-    const next=primary(i===trace.length-1?'Repetir':'Siguiente',()=>{i=(i+1)%trace.length;draw();},'trace-next');
-    controls.append(prev,next);body.append(controls);
-    const details=el('details','pseudo');details.append(el('summary','','Ver el recorrido en pseudocódigo'));
-    const list=el('ol');
-    for(const t of trace){
-      const text=t.op==='print'?'Mostrar '+show(t.out.at(-1),lang):t.op==='if'||t.op==='while'?'Evaluar '+t.raw.replace(/^(?:if|while|SI)\s*/i,'').replace(/[:{]$|\s+ENTONCES$/i,'')+' → '+t.detail:t.detail;
-      list.append(el('li','',text));
-    }
-    details.append(list);body.append(details);
+    if(trace.length>1)body.append(player.controls(trace.length));
+    body.append(action('Ver pseudocódigo','text-button','book',()=>{
+      player.go(i);
+      const {body:steps}=modal('Recorrido en pseudocódigo');
+      trace.forEach((t,n)=>{
+        const text=t.op==='print'?'Mostrar '+show(t.out.at(-1),lang):t.op==='if'||t.op==='while'?'Evaluar '+t.raw.replace(/^(?:if|while|SI)\s*/i,'').replace(/[:{]$|\s+ENTONCES$/i,'')+' → '+t.detail:t.detail;
+        steps.append(el('div','memory',(n+1)+'. '+text));
+      });
+    }));
+    fitScreen(tree);
   }
-  draw();
+  player.go(0);
 }
 export function codeTools(input,lang){
   const line=el('div','key-row');
