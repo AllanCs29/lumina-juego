@@ -27,6 +27,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{touch-action:manipulation}
 html{-webkit-text-size-adjust:100%;background:var(--paper)}
 body{
   position:fixed;inset:var(--view-top) 0 auto;margin:0;height:var(--view-height);
@@ -489,6 +490,14 @@ dialog.sheet{
 @media(max-width:540px){
   /* Extend the page underneath the system bars. Reserve their insets only once. */
   body{padding:0;background:var(--paper)}
+  :root:not([data-keyboard]) body{inset:0;height:auto}
+  .start-body{justify-content:center;gap:clamp(14px,3.3dvh,30px)}
+  .start-body .postcard .panorama{aspect-ratio:426/178;max-height:none}
+  .start-copy{align-items:stretch;text-align:left;gap:8px}
+  .start-copy h1{font-size:clamp(1.55rem,8cqw,2.1rem)}
+  .start-copy .lead{max-width:none;text-wrap:initial}
+  .start-copy .primary{margin-top:6px}
+  .start-body .ticket-copy strong{font-size:1.12rem}
   #app[data-fit],#app{
     width:100%;height:100%;border-radius:0;box-shadow:none;
     padding:0 max(15px,var(--safe-right)) 0 max(15px,var(--safe-left));

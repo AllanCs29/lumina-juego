@@ -1,5 +1,5 @@
 // Pixel coordinates are shared by the scene, the route portrait and the moving board piece.
-import {drawMilo} from './milo.js?v=1.4.0';
+import {drawMilo} from './milo.js?v=1.4.1';
 const W=216,H=102;
 const palettes=[
  ['#7776df','#afa2fa','#ffcca3','#9488cc','#696ec2','#554f98','#84cfe4','#68aacc','#b9f7f2'],

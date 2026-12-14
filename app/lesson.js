@@ -1,9 +1,9 @@
-import {languages,printLine} from './engine.js?v=1.4.0';
-import {el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.4.0';
-import {orders,trailResult} from './foundations.js?v=1.4.0';
-import {animate,animateTrail,worldTheme} from './art.js?v=1.4.0';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.4.0';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.0';
+import {languages,printLine} from './engine.js?v=1.4.1';
+import {el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.4.1';
+import {orders,trailResult} from './foundations.js?v=1.4.1';
+import {animate,animateTrail,worldTheme} from './art.js?v=1.4.1';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.4.1';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.1';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';

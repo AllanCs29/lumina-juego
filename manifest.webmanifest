@@ -15,13 +15,13 @@
   ],
   "icons": [
     {
-      "src": "./assets/milo.png?v=1.4.0",
+      "src": "./assets/milo.png?v=1.4.1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon.svg?v=1.4.0",
+      "src": "./icon.svg?v=1.4.1",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
