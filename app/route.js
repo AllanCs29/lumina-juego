@@ -1,5 +1,5 @@
-import {intro,foundations} from './foundations.js?v=1.4.1';
-import {languages,printLine,translate,convertExpr,show} from './engine.js?v=1.4.1';
+import {intro,foundations} from './foundations.js?v=1.4.2';
+import {languages,printLine,translate,convertExpr,show} from './engine.js?v=1.4.2';
 
 export const sections=[intro,
  {id:'logic',title:'Lógica de programación',summary:'Expresa una idea con instrucciones y decisiones.',units:[

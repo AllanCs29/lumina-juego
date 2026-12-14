@@ -255,6 +255,8 @@ async function checkPhone(){
   await action('sound').waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.addStyleTag({content:':root{--safe-top:62px;--safe-bottom:34px}'});
+  const topGap=await page.evaluate(()=>document.querySelector('.postcard').getBoundingClientRect().top-document.querySelector('.masthead').getBoundingClientRect().bottom);
+  assert(topGap>=0 && topGap<=10,'Separación entre cabecera y paisaje: '+topGap);
   const cdp=kind==='chromium'?await ctx.newCDPSession(page):null;
   assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#f5e6d1');
   assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
@@ -376,7 +378,7 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.4.1',cache=await caches.open('lumina-app-'+v);
+    const v='1.4.2',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);

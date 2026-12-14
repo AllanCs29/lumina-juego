@@ -1,4 +1,4 @@
-import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.4.1';
+import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.4.2';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
