@@ -2,6 +2,8 @@ const root = document.documentElement;
 const app = document.getElementById('app');
 const panels = new WeakMap();
 let pendingFrame = 0;
+let observedScreen;
+const sizeChanges = new ResizeObserver(queueFit);
 
 // The map scrolls. Everything else turns by complete controls or paragraphs.
 export function pages(screen, className = '') {
@@ -52,18 +54,35 @@ function fit(screen, target) {
   if (!panel) return;
   const {stack, space, turns} = panel;
   const frame = screen.matches('dialog') ? screen : app;
+  if (observedScreen !== screen) {
+    sizeChanges.disconnect();
+    sizeChanges.observe(space);
+    sizeChanges.observe(stack);
+    observedScreen = screen;
+  }
+  // Keep the verdict above the actions. On exceptionally short viewports it can
+  // share the pager, so a long explanation or diagram remains reachable.
+  const verdict = screen.classList.contains('lesson-page') && screen.querySelector('#feedback');
+  const verdictWasPaged = verdict && verdict.parentElement === stack;
+  if (verdictWasPaged) {
+    screen.insertBefore(verdict,screen.querySelector('.lesson-footer'));
+    verdict.hidden = false;
+  }
   turns.hidden = true;
   for (const block of stack.children) block.hidden = false;
   const densities = root.hasAttribute('data-keyboard') ? ['lean'] : ['full', 'trim', 'lean'];
   for (const density of densities) {
     frame.dataset.fit = density;
-    if (stack.offsetHeight <= space.clientHeight + 1) {
+    if (Math.max(stack.offsetHeight,stack.scrollHeight) <= space.clientHeight + 1) {
       panel.index = 0;
       return;
     }
   }
 
   turns.hidden = false;
+  if (verdict && [...stack.children].some(block => block.offsetHeight > space.clientHeight)) {
+    stack.append(verdict);
+  }
   const gap = parseFloat(getComputedStyle(stack).rowGap) || 0;
   const room = space.clientHeight;
   const groups = [];
@@ -83,19 +102,27 @@ function fit(screen, target) {
   panel.groups = groups;
   turns.hidden = groups.length < 2;
   if (turns.hidden) return;
-  const selected = groups.findIndex(group => group.some(block => block.contains(target)));
+  let selected = groups.findIndex(group => group.some(block => block.contains(target)));
+  if (selected < 0 && verdict && !verdictWasPaged) selected = groups.findIndex(group => group.includes(verdict));
   drawPart(panel, selected >= 0 ? selected : panel.index);
 }
 
 export function fitScreen(target) {
   const viewport = window.visualViewport;
-  if (viewport && Math.abs(viewport.scale - 1) > .03) return;
-  const height = Math.floor(viewport?.height || window.innerHeight);
   const active = document.activeElement;
-  const writing = active?.matches('textarea, input:not([type="checkbox"]):not([type="file"])');
-  root.style.setProperty('--view-height', height + 'px');
-  root.style.setProperty('--view-top', (viewport?.offsetTop || 0) + 'px');
-  root.toggleAttribute('data-keyboard', Boolean(writing && (window.innerHeight - height > 90 || height < 500)));
+  const writing = active?.matches('textarea:not([readonly]), input:not([type="checkbox"]):not([type="file"]):not([type="range"])');
+  // Pinch zoom changes the visual viewport alone. Keep fitting the layout on
+  // every answer. Only the software keyboard needs a shorter page.
+  const height = Math.round(viewport ? viewport.height * viewport.scale : window.innerHeight);
+  const keyboard = Boolean(writing && (window.innerHeight - height > 90 || height < 480));
+  root.toggleAttribute('data-keyboard', keyboard);
+  if (keyboard) {
+    root.style.setProperty('--view-height', height + 'px');
+    root.style.setProperty('--view-top', Math.max(0,viewport?.offsetTop || 0) + 'px');
+  } else {
+    root.style.removeProperty('--view-height');
+    root.style.removeProperty('--view-top');
+  }
   const sheet = [...document.querySelectorAll('dialog[open]')].at(-1);
   fit(sheet || app.querySelector('.screen'), target || active);
 }

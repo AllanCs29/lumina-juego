@@ -1,17 +1,19 @@
-import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.3.0';
-import {lessonScreen} from './lesson.js?v=1.3.0';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.3.0';
-import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.3.0';
-import {languages,run,show,completeSource,printLine} from './engine.js?v=1.3.0';
-import {exportProject,report,csvExample,download} from './projects.js?v=1.3.0';
-import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.3.0';
-import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.3.0';
-import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.3.0';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.3.0';
+import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.4.0';
+import {lessonScreen} from './lesson.js?v=1.4.0';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.4.0';
+import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.4.0';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.4.0';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.4.0';
+import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.4.0';
+import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.4.0';
+import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.4.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.0';
+import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.4.0';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}
 const state=restore(storage);
+setSoundEnabled(state.sound);
 let savedBook;
 try{savedBook=JSON.parse(storage?.getItem(bookKey) || 'null');}catch{}
 const book=restoreBook(savedBook);
@@ -34,7 +36,7 @@ if(freshLaunch){
   }else if(location.pathname.endsWith('/estacion-03.html'))state.page='beacon';
   else state.page='home';
 }
-let closeArt=()=>{},audioContext,bookSaved=true;
+let closeArt=()=>{},bookSaved=true;
 const persist=()=>{document.getElementById('warning').hidden=save(storage,state)&&bookSaved;};
 function persistBook(){
   try{storage.setItem(bookKey,JSON.stringify(book));bookSaved=true;}catch{bookSaved=false;}
@@ -45,17 +47,20 @@ function applyPreferences(){
   root.dataset.time=book.time==='auto'?period(new Date().getHours()):book.time;
   root.toggleAttribute('data-still',!!state.still);
 }
-function click(kind){
-  if(!state.sound)return;
-  try{
-    audioContext??=new AudioContext();
-    const ctx=audioContext,duration=kind==='yes'?.065:.035;
-    if(ctx.state==='suspended')ctx.resume();
-    const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);
-    for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.15*(1-i/data.length)**3;
-    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=kind==='no'?680:2600;
-    src.buffer=buffer;src.connect(filter);filter.connect(ctx.destination);src.start();
-  }catch{}
+function showSound(button){
+  button.replaceChildren(icon(state.sound?'sound':'mute'));
+  button.setAttribute('aria-label','Efectos de sonido');
+  button.setAttribute('aria-pressed',String(state.sound));
+  button.title=state.sound?'Silenciar efectos de sonido':'Activar efectos de sonido';
+}
+function toggleSound(value){
+  state.sound=value;
+  setSoundEnabled(value);
+  if(value){unlockSound();click('yes');}
+  showSound(app.querySelector('[data-action="sound"]'));
+  const field=document.getElementById('preference-sound');
+  if(field)field.checked=value;
+  persist();
 }
 function go(page){state.page=page;click();persist();render();}
 function changeLang(value){state.lang=value;book.lang=value;persistBook();render(false);}
@@ -87,9 +92,11 @@ function header(){
   }
   if(state.page==='bridge'||state.page==='beacon')label='Pseudocódigo';
   h.append(label?el('span','fixed-lang',label):picker(state.lang,changeLang));
+  const sound=btn('','icon-only',()=>toggleSound(!state.sound),'sound');
+  showSound(sound);
   const settings=action('','icon-only','gear',settingsSheet,'settings');
   settings.setAttribute('aria-label','Ajustes');settings.title='Ajustes';
-  h.append(settings);app.append(h);
+  h.append(sound,settings);app.append(h);
 }
 function settingsSheet(){
   const {body}=modal('Ajustes');
@@ -107,8 +114,9 @@ function settingsSheet(){
   animated.onchange=()=>{state.still=!animated.checked;persist();render(false);};
   motion.append(animated);body.append(motion);
   if(animated.disabled)body.append(el('p','note','Tu dispositivo tiene activado «Reducir movimiento».'));
-  const sound=el('label','setting','Sonidos al tocar');const toggle=el('input');toggle.type='checkbox';toggle.checked=state.sound;
-  toggle.onchange=()=>{state.sound=toggle.checked;click('yes');persist();};sound.append(toggle);body.append(sound);
+  const sound=el('label','setting','Efectos de sonido'),toggle=el('input');
+  toggle.id='preference-sound';toggle.type='checkbox';toggle.checked=state.sound;
+  toggle.onchange=()=>toggleSound(toggle.checked);sound.append(toggle);body.append(sound);
   body.append(el('p','note','Tus lecciones y borradores se guardan en este navegador. Puedes cambiar de lenguaje cuando quieras.'));
   body.append(el('small','version','Lúmina '+release));
 }
@@ -507,7 +515,7 @@ function render(newPage=true){
   header();
   if(state.page==='lesson')closeArt=lessonScreen(app,state,{render,persist,changeLang,click});
   else if(state.page==='bridge')closeArt=bridgeScreen(app,book,{persistBook,click,resumeLesson});
-  else if(state.page==='beacon')beaconScreen(app,state,persist);
+  else if(state.page==='beacon')beaconScreen(app,state,persist,click);
   else if(state.page==='home')home();
   else if(state.page==='map')map();
   else if(state.page==='choice')choice();

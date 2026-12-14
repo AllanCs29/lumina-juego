@@ -1,6 +1,6 @@
 # Lúmina · Aprende programando
 
-[**Jugar Lúmina**](https://allancs29.github.io/lumina-juego/jugar.html?v=1.3.0)
+[**Jugar Lúmina**](https://allancs29.github.io/lumina-juego/jugar.html?v=1.4.0)
 
 En **Inicio** toca **Empezar lección** y dale a Milo una orden para alcanzar el cristal. Después, en **Paso a paso**, toca una figura del diagrama y observa qué hace. Puedes elegir Python, Java o C++ arriba. Las primeras lecciones de lógica y pseudocódigo son iguales en los tres lenguajes.
 
@@ -37,7 +37,9 @@ El editor incorpora un intérprete didáctico con límites de tamaño y de pasos
 
 Las respuestas y los borradores se guardan en el navegador o la aplicación instalada que uses. No hay cuenta ni sincronización entre dispositivos. Los archivos CSV se procesan localmente. La primera visita con conexión descarga los recursos para volver sin red en navegadores compatibles.
 
-La versión 1.3.0 usa las partidas anteriores del curso y del cuaderno. Si el teléfono sigue mostrando la pantalla anterior, cierra la app desde el selector de aplicaciones y ábrela otra vez con conexión. La versión aparece al pie de **Ajustes**. Conserva los datos del sitio para mantener tu avance.
+Milo es un robot farolero. El altavoz de la cabecera activa o silencia los efectos de los pasos, las respuestas y las máquinas.
+
+La versión 1.4.0 usa las partidas anteriores del curso y del cuaderno. Si el teléfono sigue mostrando la pantalla anterior, cierra la app desde el selector de aplicaciones y ábrela otra vez con conexión. La versión aparece al pie de **Ajustes**. Conserva los datos del sitio para mantener tu avance.
 
 ## Ejecutar el proyecto
 

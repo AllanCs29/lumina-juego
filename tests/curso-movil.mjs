@@ -237,7 +237,83 @@ async function playBridge(){
   await tap('close');await tap('next');await tap('return-course');
   assert.equal(page.url(),location);assert.equal((await current()).active,'voz');
 }
+async function checkPhone(){
+  await page.setViewportSize({width:402,height:874});
+  await page.addInitScript(()=>{
+    if(!location.search.includes('prueba-telefono'))return;
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    const create=Audio.prototype.createOscillator;
+    window.tones=[];
+    Audio.prototype.createOscillator=function(){
+      const voice=create.call(this),frequency=voice.frequency;
+      const set=frequency.setValueAtTime.bind(frequency);
+      frequency.setValueAtTime=(value,time)=>{window.tones.push(value);return set(value,time);};
+      return voice;
+    };
+  });
+  await page.goto(url+'jugar.html?prueba-telefono');
+  await action('sound').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  await page.addStyleTag({content:':root{--safe-top:62px;--safe-bottom:34px}'});
+  const cdp=kind==='chromium'?await ctx.newCDPSession(page):null;
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#f5e6d1');
+  assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
+  assert.equal(await action('sound').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await page.evaluate(()=>window.tones),[]);
+  await tap('start');await press(await pick('choice','Derecha →'));
+  await page.waitForFunction(()=>window.tones.includes(1319));
+  await tap('continue');
+  if(cdp)await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.13});
+  await press(await pick('choice','A'));
+  await page.waitForFunction(()=>window.tones.includes(247));
+  async function checkRows(){
+    await overflow();
+    const box=await page.evaluate(()=>{
+      const node=s=>document.querySelector(s);
+      const rect=s=>node(s).getBoundingClientRect();
+      const menu=rect('.bottom'),notice=rect('#feedback'),space=rect('.page-space');
+      const foot=node('.lesson-footer')?.getBoundingClientRect();
+      const inner=node('.stack').contains(node('#feedback'));
+      return {
+        full:Math.abs(rect('#app').top)<1 && Math.abs(menu.bottom-innerHeight)<1,
+        insets:rect('[data-action="sound"]').top>=61 && menu.bottom-rect('.nav-link').bottom>=33,
+        content:rect('.stack').bottom<=space.bottom+2 && (inner || space.bottom<=notice.top+1),
+        notice:notice.height>0 && notice.bottom<=(foot?.top??menu.top)+1,
+        actions:!foot || foot.bottom<=menu.top+1
+      };
+    });
+    for(const [name,ok] of Object.entries(box))assert(ok,'Encuadre del teléfono · '+name);
+  }
+  await checkRows();
+  await press(await pick('choice','C'));
+  await page.waitForFunction(()=>window.tones.includes(659));
+  await checkRows();
+  if(cdp){assert((await page.evaluate(()=>visualViewport.scale))>1.1);await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});}
+  await shot('casilla-y-resultado');
+  await page.setViewportSize({width:320,height:568});await checkRows();
+  if(await $('.page-turns [data-turn="-1"]').isVisible()){
+    await press($('.page-turns [data-turn="-1"]'));
+    assert(await $('#task-title').isVisible());
+  }
+  await page.setViewportSize({width:375,height:667});await checkRows();
+  await tap('sound');
+  const muted=await page.evaluate(()=>window.tones.length);
+  await tap('continue');await press(await pick('word','Derecha →'));
+  assert.equal(await page.evaluate(()=>window.tones.length),muted);
+  await page.reload();await action('settings').waitFor();await tap('settings');
+  assert.equal(await $('#preference-sound').isChecked(),false);
+  await $('#preference-sound').check();await tap('close');
+  assert.equal(await action('sound').getAttribute('aria-pressed'),'true');
+  await tap('undo');await press(await pick('word','Derecha →'));
+  await page.waitForFunction(()=>window.tones.includes(208));
+  assert.equal((await current()).xp,20);
+  await page.evaluate(k=>localStorage.removeItem(k),KEY);
+  await cdp?.detach();
+  await page.setViewportSize({width:390,height:844});
+}
 try{
+  where='Pantalla de iPhone, resultado y sonidos';
+  await checkPhone();
   where='Partida antigua de C++';
   const old=empty('cpp');
   start(old,'voz');active(old).d.choice='"Hola"';submit(old);advance(old);
@@ -300,14 +376,14 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.3.0',cache=await caches.open('lumina-app-'+v);
+    const v='1.4.0',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);
     }));
     return {files:(await cache.keys()).length,games};
   });
-  assert.equal(cached.files,32);assert.deepEqual(cached.games,[true,true]);
+  assert.equal(cached.files,34);assert.deepEqual(cached.games,[true,true]);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);

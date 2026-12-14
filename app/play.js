@@ -1,11 +1,11 @@
-import {trailResult} from './foundations.js?v=1.3.0';
-import {run,show} from './engine.js?v=1.3.0';
-import {byId,lesson,matrix} from './route.js?v=1.3.0';
+import {trailResult} from './foundations.js?v=1.4.0';
+import {run,show} from './engine.js?v=1.4.0';
+import {byId,lesson,matrix} from './route.js?v=1.4.0';
 
 export const KEY='lumina.aprende.1';
 export const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
 export function empty(lang='py'){
-  return {lang,revision:2,returning:false,followBase:true,active:'pasos',page:'lesson',track:'',sessions:{},done:{},gallery:{},practice:{},xp:0,days:{},visits:{},sound:false};
+  return {lang,revision:2,returning:false,followBase:true,active:'pasos',page:'lesson',track:'',sessions:{},done:{},gallery:{},practice:{},xp:0,days:{},visits:{},sound:true};
 }
 export function restore(storage){
   try{

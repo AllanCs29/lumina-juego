@@ -1,4 +1,5 @@
 // Pixel coordinates are shared by the scene, the route portrait and the moving board piece.
+import {drawMilo} from './milo.js?v=1.4.0';
 const W=216,H=102;
 const palettes=[
  ['#7776df','#afa2fa','#ffcca3','#9488cc','#696ec2','#554f98','#84cfe4','#68aacc','#b9f7f2'],
@@ -111,49 +112,9 @@ function backdrop(theme,time,width){
   if(skyCache.size>16)skyCache.delete(skyCache.keys().next().value);
   skyCache.set(key,canvas);return canvas;
 }
-function milo(c,x,y,zoom,face,t){
-  c.save();c.translate(Math.floor(x),Math.floor(y));c.scale(zoom,zoom);
-  const {rect,dot,disk,star}=pen(c);
-  const ink='#35274e',berry='#d85381',rose='#fa83a6',blush='#ffb3c3',light='#ffdee1',cheek='#fa7394',snow='#fff4e8',blue='#4d46ae';
-  const blink=t%117<4&&face!=='ok';
-  const foot=face==='ok'&&t%24<10?1:0;
-  rect(7,26,7,3,ink);rect(19,26,7,3,ink);rect(8,26-foot,5,2,blush);rect(20,26,5,2,blush);
-  disk(16,21,9,6,ink);disk(16,21,8,5,rose);rect(12,21,10,5,light);
-  for(let side=0;side<2;side++){
-    c.save();if(side){c.translate(33,0);c.scale(-1,1);}
-    const flick=t%37<10?1:0;
-    rect(3,3+flick,4,6,ink);rect(4,5+flick,5,6,ink);rect(4,4+flick,2,4,rose);rect(5,7,3,3,berry);
-    rect(0,9,8,5,ink);rect(1,10,6,3,berry);rect(1,10,4,1,blush);
-    rect(2,14,7,4,ink);rect(1,16,5,3,ink);rect(2,16,4,2,berry);rect(4,15,4,2,rose);
-    c.restore();
-  }
-  // Head, cheeks and luminous outline.
-  const spans=[8,11,14,16,18,19,20,21,21,21,21,21,20,20,18,16,13,9];
-  spans.forEach((w,i)=>{
-    const xx=17-Math.ceil(w/2);rect(xx,2+i,w+1,1,ink);
-    if(i>0&&i<spans.length-1)rect(xx+1,2+i,w-1,1,i<3?light:i>=14?rose:blush);
-  });
-  rect(11,6,3,1,light);rect(12,5,5,1,light);rect(18,4,2,1,light);
-  rect(8,13,4,2,cheek);rect(22,13,4,2,cheek);
-  for(const xx of [11,21]){
-    if(face==='ok'){rect(xx,10,3,1,ink);dot(xx-1,11,ink);dot(xx+3,11,ink);}
-    else if(blink)rect(xx,12,3,1,ink);
-    else{rect(xx,9,3,4,ink);dot(xx+1,9,snow);if(face==='miss')rect(xx,8,2,1,ink);}
-  }
-  if(face==='miss')rect(16,14,3,1,ink);
-  else{rect(16,14,3,1,ink);dot(15,13,ink);dot(19,13,ink);if(face==='ok')rect(16,15,3,1,berry);}
-  // A little indigo jacket and a saffron scarf.
-  rect(8,19,17,4,ink);rect(9,19,15,3,blue);rect(10,19,12,1,'#9582f6');
-  rect(11,22,3,5,blue);rect(20,22,3,5,blue);rect(14,24,6,3,blue);
-  rect(6,20,5,4,ink);rect(7,20,3,3,blush);
-  rect(21,19,4,6,ink);rect(22,20,2,4,'#e88d40');rect(10,18,14,2,'#ffbf49');rect(12,18,7,1,'#ffe690');
-  if(face==='ok'){rect(25,16,4,6,ink);rect(26,17,2,4,blush);star(30,12,'#fff390');}
-  else{rect(23,21,4,4,ink);rect(24,21,2,3,blush);}
-  c.restore();
-}
 export function portrait(canvas,face='ok'){
-  canvas.width=70;canvas.height=64;
-  const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;milo(c,2,2,2,face,19);
+  canvas.width=34;canvas.height=34;
+  drawMilo(canvas.getContext('2d'),17,32,face);
 }
 // The wheels line up with the rail on the foreground layer of the bridge.
 function trolley(canvas) {
@@ -162,7 +123,7 @@ function trolley(canvas) {
   const ctx=canvas.getContext('2d');
   const {rect,disk}=pen(ctx);
   const ink='#302238',brass='#efa743';
-  milo(ctx,6,0,1,'idle',17);
+  drawMilo(ctx,22,31);
   rect(2,24,43,12,ink);rect(4,26,40,8,'#348081');
   rect(39,20,15,16,ink);rect(41,22,11,12,'#376369');
   rect(42,13,6,8,ink);rect(40,12,10,3,ink);
@@ -230,13 +191,13 @@ function scene(canvas,theme,face,t,lighting){
   c.drawImage(backdrop(theme,lighting.time,width),0,0);
   for(let i=0;i<19;i++)rect((i*109+Math.floor(t/6))%width,(i*37+Math.floor(t/2))%93,i%3?1:2,1,'#f7faff');
   c.save();c.translate(Math.round((width-W)*.27),0);
-  disk(55,89,39,4,'#9ebce1');disk(53,88,27,3,'#86a6da');
-  const hop=face==='ok'?Math.round(Math.sin((t%30)/30*Math.PI)*4):t%48<22?1:0;
-  milo(c,21,30-hop,2,face,t);
+  disk(55,89,18,2,'#9ebce1');disk(55,88,12,2,'#86a6da');
+  const hop=face==='ok'?Math.round(Math.sin((t%30)/30*Math.PI)*3):t%48<22?1:0;
+  drawMilo(c,55,89-hop,face,t);
   // The machine shows small lit keys when its program runs.
   rect(70,87,39,4,'#263362');rect(71,87,36,2,'#858bd1');rect(82,70,29,18,'#27335d');rect(84,71,25,15,'#737ac2');rect(84,71,25,1,'#a5b6f3');rect(82,73,2,9,'#555d9b');
   star(97,79,face==='ok'?'#ffe884':'#d8eeff');rect(103,89,3,1,face==='miss'?'#ff99a0':'#65ebce');
-  if(face==='ok')for(let i=0;i<7;i++)star(18+(i*47)%84,10+(i*39+Math.floor(t/2))%48,'#ffed8f');
+  if(face==='ok')for(let i=0;i<4;i++)star(38+(i*47)%34,49+(i*39+Math.floor(t/2))%27,'#ffed8f');
   c.restore();
 }
 export function animate(canvas,theme,face){
@@ -260,7 +221,7 @@ export function animateTrail(canvas,positions,goal,face,grabbed,onStep,from=0){
     if(!resized&&step===end&&t===lastTick)return;
     lastTick=t;
     const x=Math.round(center(positions[i])+(center(positions[i+1]??positions[i])-center(positions[i]))*fraction);
-    const jump=Math.round(14*Math.sin(Math.PI*fraction)),finished=step===end;
+    const jump=Math.round(11*Math.sin(Math.PI*fraction)),finished=step===end;
     c.drawImage(backdrop(0,worldTheme(0).time,width),0,0);
     for(let j=0;j<29;j++)rect((j*109+Math.floor(t/4))%width,(j*37+t)%84,j%4?1:2,1,'#faf6ff');
     rect(0,79,width,23,'#569ed2');
@@ -274,10 +235,10 @@ export function animateTrail(canvas,positions,goal,face,grabbed,onStep,from=0){
       rect(px-15,76,23,2,active?'#e8dcff':'#ffffff');
       if(positions.slice(0,i).includes(a)&&a!==positions[i])disk(px,79,4,2,'#9c92d8');
     }
-    disk(x,79,22,3,'#b5b4e8');
+    disk(x,79,11,2,'#a1adc9');
     if(goal!==null&&!(finished&&grabbed)){
       const gx=center(goal),over=positions[i]===goal;
-      const gy=(over?11:53)+Math.round(Math.sin(t*.17)*2);
+      const gy=(over?36:56)+Math.round(Math.sin(t*.17)*2);
       const r=over?7:13;
       if(!over)disk(gx,79,11,2,'#7fbee8');
       for(let j=-r;j<=r;j++){
@@ -290,7 +251,10 @@ export function animateTrail(canvas,positions,goal,face,grabbed,onStep,from=0){
       star(gx-Math.round(r/3),gy-3,'#ffffff');
       star(gx+r+2,gy-6,'#fff4ba');star(gx-r-1,gy+4,'#f1ffff');
     }
-    milo(c,x-32,20-jump-(t%44<20?1:0),2,finished?face:'idle',t);
-    if(finished&&face==='ok')for(let j=0;j<7;j++)star(x+(j%2?1:-1)*(13+j*3),8+((t+17*j)%55),'#ffe980');
+    const direction=(positions[i+1]??positions[i])-(positions[i]??0)
+      || positions[i]-(positions[i-1]??positions[i]) || 1;
+    const stride=fraction>0?(fraction<.5?1:-1):0;
+    drawMilo(c,x,79-jump,finished?face:'idle',t,direction,stride);
+    if(finished&&face==='ok')for(let j=0;j<4;j++)star(x+(j%2?1:-1)*(9+j*2),39+((t+17*j)%25),'#ffe980');
   });
 }

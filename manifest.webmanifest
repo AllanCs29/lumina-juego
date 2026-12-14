@@ -6,8 +6,8 @@
   "start_url": "./jugar.html",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#351d27",
-  "background_color": "#351d27",
+  "theme_color": "#f5e6d1",
+  "background_color": "#f5e6d1",
   "orientation": "portrait-primary",
   "categories": [
     "education",
@@ -15,13 +15,13 @@
   ],
   "icons": [
     {
-      "src": "./assets/milo.png",
+      "src": "./assets/milo.png?v=1.4.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon.svg?v=1.3.0",
+      "src": "./icon.svg?v=1.4.0",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

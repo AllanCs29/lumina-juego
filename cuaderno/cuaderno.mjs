@@ -1,8 +1,8 @@
-import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.3.0';
-import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.3.0';
-import {fitScreen, pages} from './encuadre.mjs?v=1.3.0';
-import {action, btn, el, modal, progress} from '../app/ui.js?v=1.3.0';
-import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.3.0';
+import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.4.0';
+import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.4.0';
+import {fitScreen, pages} from './encuadre.mjs?v=1.4.0';
+import {action, btn, el, modal, progress} from '../app/ui.js?v=1.4.0';
+import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.4.0';
 
 export const bookKey = 'lumina-cuaderno-norte-v1';
 
@@ -45,7 +45,8 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
   function grade(pass) {
     if (pass) book.unlocked = Math.max(book.unlocked,book.page+1);
     else book.mistakes[book.page]++;
-    click(pass?'yes':'no');
+    const cue=['bridge','bridge','yes','lighthouse'][book.page];
+    click(pass?cue:'no');
   }
 
   function hint() {
@@ -159,7 +160,7 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
   }
 
   const actions = {
-    next:()=>{if(book.page<book.unlocked){book.page++;update();}},
+    next:()=>{if(book.page<book.unlocked){book.page++;click(book.page===4?'finish':'tap');update();}},
     predict:pick=>{
       if(book.prediction.pick)return;
       book.prediction.pick=pick;
@@ -180,18 +181,19 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
     },
     'retry-probe':()=>{book.repair.last=null;update();},
     'retry-repair':()=>{book.repair.report=false;update();},
-    operator:v=>{book.repair.op=v;update();},
+    operator:v=>{book.repair.op=v;click('piece');update();},
     prove, walk,
     branch:v=>{book.flow.target=v;book.flow.report=false;update();},
     'retry-flow':()=>{book.flow.report=false;update();},
     place:v=>{
       const d=book.flow;
       d[d.target]=v;
+      click('piece');
       d.target=d.target==='yes'?'no':'yes';
       d.report=false;
       update();
     },
-    trace:v=>{book.flow.trace=Number(v);update();},
+    trace:v=>{book.flow.trace=Number(v);update();click(scene.classList.contains('active')?'bridge':'step');},
     insert, 'harbor-test':testHarbor,
     'retry-harbor':()=>{
       book.harbor.report=false;update();
@@ -218,7 +220,7 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
   return ()=>clearTimeout(timer);
 }
 
-export function beaconScreen(app, state, persist) {
+export function beaconScreen(app, state, persist, click) {
   const draft = state.beacon ??= {load:2, rule:'carga > 3', passed:[], tested:false};
   const screen = el('section','screen guard');
   const stack = pages(screen,'guard-body');
@@ -245,12 +247,12 @@ export function beaconScreen(app, state, persist) {
   rule.append(entry,keys);
   const feedback = el('p');
   feedback.setAttribute('role','status');
-  const test = action('Probar mi regla','primary','play',()=>{field.blur();draft.tested=true;update();},'beacon-test');
+  const test = action('Probar mi regla','primary','play',()=>{field.blur();draft.tested=true;update(true);},'beacon-test');
   stack.append(scene,title,el('p','','El faro necesita al menos 3 baterías. Toca un signo o edita la regla. Pruébala con las tres cargas.'),rule,controls,feedback);
   screen.append(test);
   app.append(screen);
 
-  function update() {
+  function update(testedNow=false) {
     setLandscape(scene,true,false);
     feedback.className='receipt';
     feedback.textContent='Pruebas superadas · '+draft.passed.length+' de 3';
@@ -258,6 +260,7 @@ export function beaconScreen(app, state, persist) {
       try{
         const on=gate(readRule(draft.rule),draft.load)==='down';
         const pass=on===(draft.load>=3);
+        if(testedNow)click(pass?(on?'lighthouse':'yes'):'no');
         setLandscape(scene,true,on);
         if(pass&&!draft.passed.includes(draft.load))draft.passed.push(draft.load);
         feedback.className='record'+(pass?' ok':'');
@@ -265,7 +268,7 @@ export function beaconScreen(app, state, persist) {
         feedback.textContent=result+(draft.passed.length===3?'Pasaste las tres pruebas. El 3 está incluido.':
           pass?'Prueba otra carga.':draft.load===3?'El 3 también cuenta. ¿Cómo incluyes el límite?':
           draft.load>3?'Con más de 3 debe encenderse.':'Con 2 debe esperar.');
-      }catch(e){feedback.textContent=e.message;feedback.className='record';}
+      }catch(e){if(testedNow)click('no');feedback.textContent=e.message;feedback.className='record';}
     }
     controls.replaceChildren();
     for(const n of [2,3,4]){

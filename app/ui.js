@@ -1,7 +1,7 @@
-import {show,run,languages,signature} from './engine.js?v=1.3.0';
-import {portrait} from './art.js?v=1.3.0';
-import {describeInput,display} from './play.js?v=1.3.0';
-import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.3.0';
+import {show,run,languages,signature} from './engine.js?v=1.4.0';
+import {portrait} from './art.js?v=1.4.0';
+import {describeInput,display} from './play.js?v=1.4.0';
+import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.4.0';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;
@@ -19,6 +19,8 @@ export function icon(name){
     target:'M21 12a9 9 0 1 1 0-.1 M17 12a5 5 0 1 1 0-.1 M12 12h.01',
     beacon:'M6 21l3-11h6l3 11H6z M8 10V6l4-4 4 4v4z M7 6h10 M2 7l3 1 M22 7l-3 1 M8 16l8-2',
     pause:'M8 5v14 M16 5v14',
+    sound:'M3 9h4l5-4v14l-5-4H3z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13',
+    mute:'M3 9h4l5-4v14l-5-4H3z M16 9l5 6 M21 9l-5 6',
     route:'M4 19l5-2 6 2 5-2V5l-5 2-6-2-5 2z M9 5v12 M15 7v12',
     arrow:'M4 12h15 M13 5l7 7-7 7',back:'M20 12H5m6-7-7 7 7 7',
     down:'M6 9l6 6 6-6',check:'M4 12l5 5L20 6',x:'M6 6l12 12 M18 6L6 18',
