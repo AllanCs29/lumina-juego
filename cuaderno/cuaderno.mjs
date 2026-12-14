@@ -1,8 +1,8 @@
-import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.4.2';
-import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.4.2';
-import {fitScreen, pages} from './encuadre.mjs?v=1.4.2';
-import {action, btn, el, modal, progress} from '../app/ui.js?v=1.4.2';
-import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.4.2';
+import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.4.3';
+import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.4.3';
+import {fitScreen, pages} from './encuadre.mjs?v=1.4.3';
+import {action, btn, el, modal, progress} from '../app/ui.js?v=1.4.3';
+import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.4.3';
 
 export const bookKey = 'lumina-cuaderno-norte-v1';
 

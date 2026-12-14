@@ -241,6 +241,7 @@ async function checkPhone(){
   await page.setViewportSize({width:402,height:874});
   await page.addInitScript(()=>{
     if(!location.search.includes('prueba-telefono'))return;
+    Object.defineProperty(navigator,'standalone',{configurable:true,value:true});
     const Audio=window.AudioContext||window.webkitAudioContext;
     const create=Audio.prototype.createOscillator;
     window.tones=[];
@@ -255,6 +256,18 @@ async function checkPhone(){
   await action('sound').waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.addStyleTag({content:':root{--safe-top:62px;--safe-bottom:34px}'});
+  // Reproduce a fixed positioning area shortened by the status-bar inset.
+  // Keep the large viewport and the touchable screen at their real test size.
+  const shortFrame=await page.addStyleTag({content:'html{height:calc(100vh - 62px)!important;transform:translateZ(0);overflow:visible}'});
+  const dock=await page.evaluate(()=>{
+    const tab=document.querySelector('.nav-link');
+    const label=[...tab.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);
+    const range=document.createRange();range.selectNodeContents(label);
+    const r=range.getBoundingClientRect();
+    return {gap:innerHeight-r.bottom,hit:tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+  });
+  assert(dock.gap>=30 && dock.gap<=44 && dock.hit,'Franja bajo las etiquetas del menú: '+JSON.stringify(dock));
+  await shortFrame.evaluate(e=>e.remove());
   const topGap=await page.evaluate(()=>document.querySelector('.postcard').getBoundingClientRect().top-document.querySelector('.masthead').getBoundingClientRect().bottom);
   assert(topGap>=0 && topGap<=10,'Separación entre cabecera y paisaje: '+topGap);
   const cdp=kind==='chromium'?await ctx.newCDPSession(page):null;
@@ -378,7 +391,7 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.4.2',cache=await caches.open('lumina-app-'+v);
+    const v='1.4.3',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);

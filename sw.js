@@ -1,4 +1,4 @@
-const version = '1.4.2';
+const version = '1.4.3';
 const cacheName = 'lumina-app-' + version;
 const versioned = file => file + '?v=' + version;
 const url = file => new URL(file,self.registration.scope).href;

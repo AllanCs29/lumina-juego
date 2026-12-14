@@ -524,12 +524,26 @@ dialog.sheet{
   .masthead .wordmark::before,.start-page .postcard,.summary-page .scene-wrap{display:none}
 }
 
-@media(display-mode:standalone) and (max-width:540px){
-  .masthead{position:relative;isolation:isolate;color:#fff4dd;border-color:#e3ad84}
-  .masthead::before{content:'';position:absolute;z-index:-1;inset:0 calc(-1 * max(15px,var(--safe-right))) 0 calc(-1 * max(15px,var(--safe-left)));background:var(--deep)}
-  .masthead :is(.wordmark,.fixed-lang,select,.ico){color:inherit}
-  .masthead .icon-only{color:#fff4dd}
-  .masthead .wordmark::before{filter:grayscale(1) contrast(1.6) invert(1);mix-blend-mode:screen}
+@media(max-width:540px){
+  /* The installed window can have a shorter fixed viewport on a cold launch.
+     Lay out the document at the large viewport height and keep its footer in flow. */
+  :root[data-installed]:not([data-keyboard]){
+    --view-height:100vh;
+    height:var(--view-height);
+  }
+  @supports(height:100lvh){
+    :root[data-installed]:not([data-keyboard]){--view-height:100lvh}
+  }
+  :root[data-installed]:not([data-keyboard]) body{
+    position:relative;inset:auto;height:var(--view-height);place-items:stretch;
+  }
+  :root[data-installed] .bottom .nav-link{justify-content:flex-end;padding-bottom:3px}
+
+  :root[data-installed] .masthead{position:relative;isolation:isolate;color:#fff4dd;border-color:#e3ad84}
+  :root[data-installed] .masthead::before{content:'';position:absolute;z-index:-1;inset:0 calc(-1 * max(15px,var(--safe-right))) 0 calc(-1 * max(15px,var(--safe-left)));background:var(--deep)}
+  :root[data-installed] .masthead :is(.wordmark,.fixed-lang,select,.ico){color:inherit}
+  :root[data-installed] .masthead .icon-only{color:#fff4dd}
+  :root[data-installed] .masthead .wordmark::before{filter:grayscale(1) contrast(1.6) invert(1);mix-blend-mode:screen}
 }
 html:has(dialog[open]){background:#75666a}
 @keyframes sheet-enter{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}

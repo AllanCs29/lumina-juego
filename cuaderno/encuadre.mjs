@@ -1,5 +1,11 @@
 const root = document.documentElement;
 const app = document.getElementById('app');
+const displayMode = matchMedia('(display-mode: standalone)');
+function syncDisplayMode(){
+  root.toggleAttribute('data-installed',navigator.standalone===true || displayMode.matches);
+}
+syncDisplayMode();
+displayMode.addEventListener('change',()=>{syncDisplayMode();queueFit();});
 const panels = new WeakMap();
 let pendingFrame = 0;
 let observedScreen;
@@ -114,7 +120,10 @@ export function fitScreen(target) {
   // Pinch zoom changes the visual viewport alone. Keep fitting the layout on
   // every answer. Only the software keyboard needs a shorter page.
   const height = Math.round(viewport ? viewport.height * viewport.scale : window.innerHeight);
-  const keyboard = Boolean(writing && (window.innerHeight - height > 90 || height < 480));
+  const installedPhone = writing && root.hasAttribute('data-installed') && matchMedia('(max-width: 540px) and (orientation: portrait)').matches
+    && Math.abs(window.screen.width-window.innerWidth)<2;
+  const fullHeight = installedPhone ? window.screen.height : window.innerHeight;
+  const keyboard = Boolean(writing && (fullHeight - height > 90 || height < 480));
   root.toggleAttribute('data-keyboard', keyboard);
   if (keyboard) {
     root.style.setProperty('--view-height', height + 'px');

@@ -1,14 +1,14 @@
-import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.4.2';
-import {lessonScreen} from './lesson.js?v=1.4.2';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.4.2';
-import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.4.2';
-import {languages,run,show,completeSource,printLine} from './engine.js?v=1.4.2';
-import {exportProject,report,csvExample,download} from './projects.js?v=1.4.2';
-import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.4.2';
-import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.4.2';
-import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.4.2';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.2';
-import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.4.2';
+import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.4.3';
+import {lessonScreen} from './lesson.js?v=1.4.3';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.4.3';
+import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.4.3';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.4.3';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.4.3';
+import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.4.3';
+import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.4.3';
+import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.4.3';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.3';
+import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.4.3';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}
