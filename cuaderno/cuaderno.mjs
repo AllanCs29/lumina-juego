@@ -1,8 +1,8 @@
-import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.4.3';
-import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.4.3';
-import {fitScreen, pages} from './encuadre.mjs?v=1.4.3';
-import {action, btn, el, modal, progress} from '../app/ui.js?v=1.4.3';
-import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.4.3';
+import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.4.4';
+import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.4.4';
+import {fitScreen, pages} from './encuadre.mjs?v=1.4.4';
+import {turnPage, action, btn, el, modal, progress} from '../app/ui.js?v=1.4.4';
+import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.4.4';
 
 export const bookKey = 'lumina-cuaderno-norte-v1';
 
@@ -160,7 +160,7 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
   }
 
   const actions = {
-    next:()=>{if(book.page<book.unlocked){book.page++;click(book.page===4?'finish':'tap');update();}},
+    next:()=>{if(book.page<book.unlocked){book.page++;click(book.page===4?'finish':'tap');turnPage(update);}},
     predict:pick=>{
       if(book.prediction.pick)return;
       book.prediction.pick=pick;

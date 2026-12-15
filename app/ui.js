@@ -1,11 +1,41 @@
-import {show,run,languages,signature} from './engine.js?v=1.4.3';
-import {portrait} from './art.js?v=1.4.3';
-import {describeInput,display} from './play.js?v=1.4.3';
-import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.4.3';
+import {show,run,languages,signature} from './engine.js?v=1.4.4';
+import {portrait,reducedMotion} from './art.js?v=1.4.4';
+import {describeInput,display} from './play.js?v=1.4.4';
+import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.4.4';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;
   return n;
+}
+// The lesson advances immediately. Only the outgoing paper is a visual copy.
+export function turnPage(advance){
+  const app=document.getElementById('app'),old=app.querySelector('.screen');
+  if(!old||reducedMotion()){advance();return;}
+  app.querySelector('.leaf-window')?.remove();
+  const leaf=old.cloneNode(true);
+  const canvases=old.querySelectorAll('canvas');
+  leaf.querySelectorAll('canvas').forEach((copy,i)=>{
+    if(copy.width && copy.height)copy.getContext('2d').drawImage(canvases[i],0,0);
+  });
+  for(const node of leaf.querySelectorAll('[id],[name],[data-action]')){
+    node.removeAttribute('id');node.removeAttribute('name');node.removeAttribute('data-action');
+  }
+  leaf.classList.remove('arrive');
+  leaf.classList.add('turn-leaf');
+  const grade=app.dataset.fit;
+  advance();
+  const next=app.querySelector('.screen');
+  next.classList.remove('arrive');
+  const bounds=next.getBoundingClientRect(),frame=app.getBoundingClientRect();
+  const cover=el('div','leaf-window');
+  cover.inert=true;cover.setAttribute('aria-hidden','true');cover.dataset.fit=grade;
+  Object.assign(cover.style,{left:(bounds.left-frame.left)+'px',top:(bounds.top-frame.top)+'px',
+    width:bounds.width+'px',height:bounds.height+'px'});
+  cover.append(leaf);app.append(cover);
+  const remove=()=>cover.remove();
+  leaf.addEventListener('animationend',event=>{if(event.target===leaf && event.animationName==='turn-leaf')remove();});
+  // Also clear the copy if motion is switched off mid-turn.
+  setTimeout(remove,540);
 }
 export function btn(text,cls,action,identifier){
   const b=el('button',cls,text);b.type='button';if(identifier)b.dataset.action=identifier;

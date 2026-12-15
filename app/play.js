@@ -1,6 +1,6 @@
-import {trailResult} from './foundations.js?v=1.4.3';
-import {run,show} from './engine.js?v=1.4.3';
-import {byId,lesson,matrix} from './route.js?v=1.4.3';
+import {trailResult} from './foundations.js?v=1.4.4';
+import {run,show} from './engine.js?v=1.4.4';
+import {byId,lesson,matrix} from './route.js?v=1.4.4';
 
 export const KEY='lumina.aprende.1';
 export const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');

@@ -271,13 +271,25 @@ async function checkPhone(){
   const topGap=await page.evaluate(()=>document.querySelector('.postcard').getBoundingClientRect().top-document.querySelector('.masthead').getBoundingClientRect().bottom);
   assert(topGap>=0 && topGap<=10,'Separación entre cabecera y paisaje: '+topGap);
   const cdp=kind==='chromium'?await ctx.newCDPSession(page):null;
-  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#f5e6d1');
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#211a1b');
   assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
   assert.equal(await action('sound').getAttribute('aria-pressed'),'true');
   assert.deepEqual(await page.evaluate(()=>window.tones),[]);
   await tap('start');await press(await pick('choice','Derecha →'));
   await page.waitForFunction(()=>window.tones.includes(1319));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    document.addEventListener('animationstart',function observe(event){
+      if(event.animationName!=='turn-leaf')return;
+      const cover=event.target.closest('.leaf-window');
+      window.sawPageTurn=cover?.inert && cover.getAttribute('aria-hidden')==='true';
+      document.removeEventListener('animationstart',observe);
+    });
+  });
   await tap('continue');
+  await page.waitForFunction(()=>window.sawPageTurn);
+  await page.locator('.leaf-window').waitFor({state:'detached'});
+  await page.emulateMedia({reducedMotion:'reduce'});
   if(cdp)await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.13});
   await press(await pick('choice','A'));
   await page.waitForFunction(()=>window.tones.includes(247));
@@ -391,7 +403,7 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.4.3',cache=await caches.open('lumina-app-'+v);
+    const v='1.4.4',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);

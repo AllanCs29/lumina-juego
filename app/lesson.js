@@ -1,9 +1,9 @@
-import {languages,printLine} from './engine.js?v=1.4.3';
-import {el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.4.3';
-import {orders,trailResult} from './foundations.js?v=1.4.3';
-import {animate,animateTrail,worldTheme} from './art.js?v=1.4.3';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.4.3';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.3';
+import {languages,printLine} from './engine.js?v=1.4.4';
+import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.4.4';
+import {orders,trailResult} from './foundations.js?v=1.4.4';
+import {animate,animateTrail,worldTheme} from './art.js?v=1.4.4';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.4.4';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.4';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';
@@ -458,7 +458,7 @@ export function lessonScreen(app,state,{render,persist,changeLang,click}){
     section.append(box);
   }
   if(locked)foot.append(primary(s.at+1===s.items.length?'Terminar':'Continuar',()=>{
-    advance(state);click(state.page==='summary'?'finish':'tap');persist();render();
+    advance(state);click(state.page==='summary'?'finish':'tap');persist();turnPage(render);
   }));
   else if(q.kind==='write'||q.kind==='webcode')foot.append(action(foot.children.length?'Probar':q.lang==='pseudo'?'Probar mi plan':'Probar mi código','primary','play',()=>{document.activeElement?.blur();judge();},'run'));
   if(foot.children.length)section.append(foot);

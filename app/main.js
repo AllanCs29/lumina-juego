@@ -1,14 +1,14 @@
-import {el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.4.3';
-import {lessonScreen} from './lesson.js?v=1.4.3';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.4.3';
-import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.4.3';
-import {languages,run,show,completeSource,printLine} from './engine.js?v=1.4.3';
-import {exportProject,report,csvExample,download} from './projects.js?v=1.4.3';
-import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.4.3';
-import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.4.3';
-import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.4.3';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.3';
-import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.4.3';
+import {turnPage,el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.4.4';
+import {lessonScreen} from './lesson.js?v=1.4.4';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.4.4';
+import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.4.4';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.4.4';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.4.4';
+import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.4.4';
+import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.4.4';
+import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.4.4';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.4';
+import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.4.4';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}
@@ -498,12 +498,12 @@ function summary(){
   if(unit.id==='balance'&&rec.first)body.append(el('p','note','Ya puedes elegir entre desarrollo web y automatización de datos.'));
   const choose=unit.id==='balance'&&!rec.practice;
   const checkpoint=unit.id==='decidir'&&rec.first&&bridgeDue();
-  screen.append(primary(choose?'Elegir especialidad':checkpoint?'Jugar la misión del puente':next&&rec.first?'Siguiente lección':'Ver mapa',()=>{
+  screen.append(primary(choose?'Elegir especialidad':checkpoint?'Jugar la misión del puente':next&&rec.first?'Siguiente lección':'Ver mapa',()=>turnPage(()=>{
     if(choose)go('choice');
     else if(checkpoint)enterBridge();
     else if(next&&rec.first)enter(next);
     else go('map');
-  },'next'));
+  }),'next'));
   app.append(screen);closeArt=animate(canvas,unit.theme,'ok');
 }
 function render(newPage=true){

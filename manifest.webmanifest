@@ -6,7 +6,7 @@
   "start_url": "./jugar.html",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#f5e6d1",
+  "theme_color": "#211a1b",
   "background_color": "#f5e6d1",
   "orientation": "portrait-primary",
   "categories": [
@@ -15,13 +15,13 @@
   ],
   "icons": [
     {
-      "src": "./assets/milo.png?v=1.4.3",
+      "src": "./assets/milo.png?v=1.4.4",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon.svg?v=1.4.3",
+      "src": "./icon.svg?v=1.4.4",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

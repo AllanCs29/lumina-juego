@@ -131,7 +131,7 @@ svg.ico{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-wi
 }
 .wordmark::before{
   content:'';width:clamp(32px,12cqw,44px);aspect-ratio:2.35;
-  background:url('../cuaderno/arte/insignia.png') center 22%/100% auto no-repeat;mix-blend-mode:multiply
+  background:currentColor;clip-path:polygon(0 23%,36% 23%,36% 10%,64% 10%,64% 23%,100% 23%,94% 39%,64% 39%,64% 47%,88% 47%,81% 59%,64% 59%,64% 69%,72% 69%,66% 82%,58% 82%,58% 25%,42% 25%,42% 82%,34% 82%,28% 69%,36% 69%,36% 59%,19% 59%,12% 47%,36% 47%,36% 39%,6% 39%)
 }
 .bottom{flex:none;min-height:var(--nav);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px double var(--line)}
 .nav-link{position:relative;min-height:46px;flex-direction:column;gap:3px;font-size:clamp(.71rem,3.9cqw,.85rem);line-height:1;color:#634b42}
@@ -539,17 +539,29 @@ dialog.sheet{
   }
   :root[data-installed] .bottom .nav-link{justify-content:flex-end;padding-bottom:3px}
 
-  :root[data-installed] .masthead{position:relative;isolation:isolate;color:#fff4dd;border-color:#e3ad84}
-  :root[data-installed] .masthead::before{content:'';position:absolute;z-index:-1;inset:0 calc(-1 * max(15px,var(--safe-right))) 0 calc(-1 * max(15px,var(--safe-left)));background:var(--deep)}
-  :root[data-installed] .masthead :is(.wordmark,.fixed-lang,select,.ico){color:inherit}
-  :root[data-installed] .masthead .icon-only{color:#fff4dd}
-  :root[data-installed] .masthead .wordmark::before{filter:grayscale(1) contrast(1.6) invert(1);mix-blend-mode:screen}
+  .masthead{position:relative;isolation:isolate;background:#211a1b;color:#fff4dd;border-color:var(--rust)}
+  .masthead::before{content:'';position:absolute;z-index:-1;inset:0 calc(-1 * max(15px,var(--safe-right))) 0 calc(-1 * max(15px,var(--safe-left)));background:#211a1b}
+  .masthead :is(.wordmark,.fixed-lang,select,.ico){color:inherit}
+  .masthead .icon-only{color:#fff4dd}
+
 }
 html:has(dialog[open]){background:#75666a}
 @keyframes sheet-enter{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
 @keyframes answer-stamp{from{scale:.65;rotate:-16deg}65%{scale:1.16}to{scale:1}}
 .sheet[open]{animation:sheet-enter .22s ease-out}
 .response.correct .response-title>.ico{animation:answer-stamp .38s ease-out}
+/* A paper leaf turns about its bound edge. The shell and next controls stay put. */
+.leaf-window{position:absolute;overflow:hidden;pointer-events:none;z-index:3;perspective:1000px}
+.leaf-window .turn-leaf{
+  position:relative;width:100%;height:100%;margin:0;background:var(--texture) repeat,var(--paper);
+  transform-origin:left center;backface-visibility:hidden;
+  animation:turn-leaf .46s cubic-bezier(.45,.04,.57,.98) both;
+}
+.turn-leaf::after{content:'';position:absolute;pointer-events:none;inset:0;
+  background:linear-gradient(90deg,transparent 12%,#84563130 68%,#fff2d9a6 93%,#92653880);
+  animation:leaf-shade .46s ease-in both}
+@keyframes turn-leaf{from{transform:rotateY(0)}to{transform:rotateY(-94deg)}}
+@keyframes leaf-shade{from{opacity:0}to{opacity:1}}
 /* Immediate feedback with little travel. Never hold up the next move. */
 @keyframes page-in{from{opacity:.6;transform:translateX(7px)}}
 @keyframes pop{from{opacity:.5;transform:translateY(4px) scale(.97)}}
