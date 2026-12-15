@@ -1,6 +1,6 @@
-import {trailResult} from './foundations.js?v=1.4.4';
-import {run,show} from './engine.js?v=1.4.4';
-import {byId,lesson,matrix} from './route.js?v=1.4.4';
+import {trailResult} from './foundations.js?v=1.5.0';
+import {run,show} from './engine.js?v=1.5.0';
+import {byId,lesson,matrix} from './route.js?v=1.5.0';
 
 export const KEY='lumina.aprende.1';
 export const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
@@ -79,7 +79,7 @@ export function start(state,id,reviewIndex){
   if(single||!state.sessions[key]){
     const seed=state.visits[id]||0;
     const items=single?[{index:reviewIndex,seed:seed+1,again:true}]:lesson(id,state.lang,seed).map((_,index)=>({index,seed}));
-    state.sessions[key]={id,items,at:0,earned:0,answers:{},drafts:{},single,attempts:0};
+    state.sessions[key]={id,items,at:0,earned:0,answers:{},drafts:{},single,attempts:0,preparation:single?null:{}};
   }
   return active(state);
 }

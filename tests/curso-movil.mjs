@@ -4,6 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {lesson,byId,units,exerciseCount} from '../app/route.js';
+import {guias} from '../app/guias.js';
 import {orders} from '../app/foundations.js';
 import {KEY,searchState,empty,active,start,submit,advance} from '../app/play.js';
 import {exportProject} from '../app/projects.js';
@@ -117,6 +118,16 @@ async function solve(q,s,item){
     assert.equal(await action('hint').count(),0);
     await press(await pick('choice',q.choices[2]));await tap('hint');await $('.tip').waitFor();await shot('pista');
     await page.reload({waitUntil:'domcontentloaded'});await $('.tip').waitFor();assert.equal(await $('.speech').innerText(),'Gracias');
+    const beforeReview=await current();
+    await tap('suggested-review');await playGuide('voz');
+    const afterReview=await current();
+    assert.deepEqual(afterReview.sessions[afterReview.key],beforeReview.sessions[beforeReview.key]);
+    assert.equal(afterReview.xp,beforeReview.xp);
+    assert.equal(await $('.speech').innerText(),'Gracias');
+    await tap('route');await press($('[data-unit="mensajes"]'));await tap('map-review');
+    assert.equal(await $('#task-title').innerText(),guias.mensajes.title);
+    await tap('guide-return');
+    assert.equal(await $('.speech').innerText(),'Gracias');
   }
   if(q.quoteDemo){
     assert.equal(await $('.example-pair strong').innerText(),q.examplePair[1]);
@@ -210,6 +221,25 @@ async function solve(q,s,item){
   if(s.id==='balance'&&q.kind==='write'&&!item.again)assert.equal((await current()).done.balance,undefined);
   await tap('continue');
 }
+async function playGuide(id,exerciseReview=false){
+  const guide=guias[id];
+  assert.equal(await $('#task-title').textContent(),guide.title);
+  assert(await action('guide-question').isDisabled());
+  await tap('sample-0');
+  assert(await action('guide-question').isDisabled());
+  await tap('sample-1');await overflow();
+  if(id==='pasos')await shot('antes-de-programar');
+  await tap('guide-question');
+  if(exerciseReview){
+    await tap('answer-'+((guide.answer+1)%guide.options.length));
+    assert.match(await $('.workshop [role="status"]').innerText(),/de nuevo/);
+    await tap('guide-example');
+    assert(await action('guide-question').isEnabled());
+    await tap('guide-question');
+  }
+  await tap('answer-'+guide.answer);
+  await tap('guide-finish');
+}
 async function playBridge(){
   where='Misión del puente y el faro';
   const location=page.url();
@@ -228,13 +258,38 @@ async function playBridge(){
     await overflow();
   }
   await shot('ramas');await tap('next');
+  assert.match(await $('.load-readout').innerText(),/3 baterías/);
+  assert.equal(await $('.landscape.active').count(),0);
+  await tap('battery-step');
+  assert.match(await $('.load-readout').innerText(),/4 baterías/);
+  assert.equal(await $('.landscape.active').count(),1);
+  await page.reload();await tap('battery-step');
+  assert.equal(await $('.landscape.active').count(),0);
+  await tap('battery-step');
   await $('#condition').fill('carga >= 3');await tap('harbor-test');
   assert.match(await $('[data-feedback]').innerText(),/Con 3 debe seguir apagado/);
-  await tap('retry-harbor');await $('#condition').fill('carga > 3');
+  await tap('retry-harbor');await $('#condition').fill('carga >= 3');await tap('harbor-test');
+  await tap('bridge-review');await tap('sample-0');
+  await page.reload();await action('sample-1').waitFor();
+  assert.equal(await action('sample-0').getAttribute('aria-pressed'),'true');
+  await tap('sample-1');await tap('guide-question');await tap('answer-'+guias.decidir.answer);await tap('guide-finish');
+  await tap('retry-harbor');assert.equal(await $('#condition').inputValue(),'carga >= 3');
+  await $('#condition').fill('carga > 3');
   await page.reload();assert.equal(await $('#condition').inputValue(),'carga > 3');
   await tap('harbor-test');await shot('faro');await overflow();
   await tap('tests');assert.equal(await $('.ledger tbody tr').count(),7);
-  await tap('close');await tap('next');await tap('return-course');
+  await tap('close');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('lumina-cuaderno-norte-v1')).unlocked),3);
+  await tap('begin-why');assert(await action('compare-words').isDisabled());
+  await tap('compare-oral');await tap('edit-words');
+  const words='Tres solo llega al límite. Cuatro lo supera y por eso hay luz.';
+  await $('#reason-words').fill(words);
+  await page.reload();assert.equal(await $('#reason-words').inputValue(),words);
+  await tap('compare-words');assert.match(await $('.reason-own').innerText(),/Cuatro/);
+  await press($('[data-action="why-pick"][data-value="both"]'));
+  assert.match(await $('[data-feedback]').innerText(),/Cuatro cumple/);
+  await press($('[data-action="why-pick"][data-value="three"]'));
+  await tap('next');await tap('return-course');
   assert.equal(page.url(),location);assert.equal((await current()).active,'voz');
 }
 async function checkPhone(){
@@ -271,11 +326,12 @@ async function checkPhone(){
   const topGap=await page.evaluate(()=>document.querySelector('.postcard').getBoundingClientRect().top-document.querySelector('.masthead').getBoundingClientRect().bottom);
   assert(topGap>=0 && topGap<=10,'Separación entre cabecera y paisaje: '+topGap);
   const cdp=kind==='chromium'?await ctx.newCDPSession(page):null;
-  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#211a1b');
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#f5e6d1');
   assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
   assert.equal(await action('sound').getAttribute('aria-pressed'),'true');
   assert.deepEqual(await page.evaluate(()=>window.tones),[]);
-  await tap('start');await press(await pick('choice','Derecha →'));
+  await tap('bridge');await action('bridge-foundations').waitFor();await tap('close');
+  await tap('start');await playGuide('pasos',true);await press(await pick('choice','Derecha →'));
   await page.waitForFunction(()=>window.tones.includes(1319));
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>{
@@ -384,6 +440,7 @@ try{
     assert.equal(state.page,'lesson');
     const s=state.sessions[state.key],item=s.items[s.at],q=lesson(s.id,state.lang,item.seed)[item.index];
     where=s.id+' · '+s.at+' · '+q.prompt;
+    if(!s.at && s.preparation && guias[s.id])await playGuide(s.id);
     assert.equal(await $('#task-title').textContent(),q.prompt);
     if(!s.at)console.log('Jugando',s.id);
     await overflow();await solve(q,s,item);count++;
@@ -397,20 +454,20 @@ try{
   await tap('gallery');await tap('sandbox');await $('dialog textarea').fill('System.out.println(6 * 7);');
   assert.equal(await $('.console-out').innerText(),'42');await tap('close');
   await tap('practice');await $('#review-repeat').selectOption({label:'Tu primer programa'});
-  await tap('repeat');await $('#task-title').waitFor();
+  await tap('repeat');await playGuide('voz');await $('#task-title').waitFor();
   await $('#language').selectOption('py');
   const bookmark=(await current()).key;
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.4.4',cache=await caches.open('lumina-app-'+v);
+    const v='1.5.0',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);
     }));
     return {files:(await cache.keys()).length,games};
   });
-  assert.equal(cached.files,34);assert.deepEqual(cached.games,[true,true]);
+  assert.equal(cached.files,36);assert.deepEqual(cached.games,[true,true]);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);

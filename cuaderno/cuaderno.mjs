@@ -1,8 +1,8 @@
-import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.4.4';
-import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.4.4';
-import {fitScreen, pages} from './encuadre.mjs?v=1.4.4';
-import {turnPage, action, btn, el, modal, progress} from '../app/ui.js?v=1.4.4';
-import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.4.4';
+import {bridgeLoads, bridgeRule, checks, fresh, gate, harborTest, names, readRule} from './logica.mjs?v=1.5.0';
+import {complete, flow, harbor, harborLedger, hints, lessonCode, prediction, repair} from './hojas.mjs?v=1.5.0';
+import {fitScreen, pages} from './encuadre.mjs?v=1.5.0';
+import {turnPage, action, btn, el, modal, progress} from '../app/ui.js?v=1.5.0';
+import {landscape, setLandscape, reducedMotion} from '../app/art.js?v=1.5.0';
 
 export const bookKey = 'lumina-cuaderno-norte-v1';
 
@@ -11,6 +11,7 @@ function signal(book, trial) {
   const {page, prediction:p, repair:r, flow:d, harbor:h} = book;
   if (page === 4) return true;
   if (page === 3) {
+    if(h.experiment<3)return h.experiment===1;
     if (!h.report) return false;
     const result = harborTest(h.draft);
     return result.ok || result.mismatch?.actual === 'down';
@@ -27,7 +28,7 @@ function signal(book, trial) {
   return p.pick && gate(bridgeRule,p.load) === 'down';
 }
 
-export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
+export function bridgeScreen(app, book, {persistBook, click, resumeLesson, reviewGuide}) {
   const screen = el('section','screen guard');
   let bar = el('div');
   screen.append(bar);
@@ -50,10 +51,25 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
   }
 
   function hint() {
-    const {body} = modal('Pista');
+    const {body,dialog} = modal('Pista');
     const [first,second] = hints[book.page];
     const more = btn('Otra pista','secondary',()=>more.replaceWith(el('p','',second)));
-    body.append(el('p','',first),more);
+    body.append(el('p','',first),more,reviewButton(()=>dialog.close()));
+    if(book.page===3 && book.harbor.experiment===3){
+      body.append(btn('Volver a probar las baterías','secondary',()=>{
+        dialog.close();book.harbor.experiment=0;update();
+      },'repeat-batteries'));
+    }
+  }
+  function reviewButton(close){
+    const syntax=book.page===3 && book.harbor.report && harborTest(book.harbor.draft).error;
+    const id=syntax?'entradas':'decidir';
+    const label=syntax?'Del dato al resultado':'Elige un camino';
+    const button=action('Repasar «'+label+'»','text-button','book',()=>{
+      if(close)close();
+      reviewGuide(id);
+    },'bridge-review');
+    return button;
   }
   function compare() {
     const {body} = modal('Mi regla en código');
@@ -101,6 +117,9 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
     foot.innerHTML = view.actions;
     const feedback = stack.querySelector('[data-feedback]');
     feedback?.setAttribute('role','status');
+    if(book.page<4 && book.mistakes[book.page]>=2 && feedback && !feedback.classList.contains('ok')){
+      feedback.append(reviewButton());
+    }
     setLandscape(scene,book.page>=3,signal(book,trial));
     const source = screen.querySelector('.rule');
     if (source && feedback) source.dataset.signal = scene.classList.contains('active')?'on':'off';
@@ -146,7 +165,8 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
     if (!field) return;
     field.blur();
     book.harbor.report = true;
-    grade(harborTest(book.harbor.draft).ok);
+    if(harborTest(book.harbor.draft).ok)click('lighthouse');
+    else grade(false);
     update();
   }
   function insert(value) {
@@ -194,6 +214,22 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
       update();
     },
     trace:v=>{book.flow.trace=Number(v);update();click(scene.classList.contains('active')?'bridge':'step');},
+    'battery-step':()=>{
+      if(book.harbor.experiment>=3)return;
+      book.harbor.experiment++;
+      click(book.harbor.experiment===1?'lighthouse':'step');update();
+    },
+    'begin-why':()=>{book.harbor.reason=1;update();},
+    'compare-words':()=>{if(book.harbor.words.trim()){book.harbor.reason=2;update();}},
+    'compare-oral':()=>{book.harbor.reason=2;update();},
+    'edit-words':()=>{book.harbor.reason=1;book.harbor.guess='';update();},
+    'why-pick':v=>{
+      if(book.harbor.reason!==2)return;
+      book.harbor.guess=v;
+      const correct=v==='three';
+      if(correct)book.harbor.reason=3;
+      grade(correct);update();
+    },
     insert, 'harbor-test':testHarbor,
     'retry-harbor':()=>{
       book.harbor.report=false;update();
@@ -206,6 +242,11 @@ export function bridgeScreen(app, book, {persistBook, click, resumeLesson}) {
     if(button&&!button.disabled&&Object.hasOwn(actions,button.dataset.action))actions[button.dataset.action](button.dataset.value);
   });
   stack.addEventListener('input',event=>{
+    if(event.target.id==='reason-words'){
+      book.harbor.words=event.target.value;
+      foot.querySelector('[data-action="compare-words"]').disabled=!book.harbor.words.trim();
+      persistBook();
+    }
     if(event.target.id==='condition'){
       book.harbor.draft=event.target.value;
       persistBook();

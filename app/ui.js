@@ -1,7 +1,7 @@
-import {show,run,languages,signature} from './engine.js?v=1.4.4';
-import {portrait,reducedMotion} from './art.js?v=1.4.4';
-import {describeInput,display} from './play.js?v=1.4.4';
-import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.4.4';
+import {show,run,languages,signature} from './engine.js?v=1.5.0';
+import {portrait,reducedMotion} from './art.js?v=1.5.0';
+import {describeInput,display} from './play.js?v=1.5.0';
+import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.5.0';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;

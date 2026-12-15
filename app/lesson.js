@@ -1,9 +1,9 @@
-import {languages,printLine} from './engine.js?v=1.4.4';
-import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.4.4';
-import {orders,trailResult} from './foundations.js?v=1.4.4';
-import {animate,animateTrail,worldTheme} from './art.js?v=1.4.4';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.4.4';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.4.4';
+import {languages,printLine} from './engine.js?v=1.5.0';
+import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.5.0';
+import {orders,trailResult} from './foundations.js?v=1.5.0';
+import {animate,animateTrail,worldTheme} from './art.js?v=1.5.0';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.5.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.5.0';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';
@@ -225,13 +225,15 @@ function dragPiece(chip,container,onMove){
   }
   chip.onpointerup=end;chip.onpointercancel=end;
 }
-export function lessonScreen(app,state,{render,persist,changeLang,click}){
+export function lessonScreen(app,state,{render,persist,changeLang,click,basis,review}){
   const {s,d,q,unit,item}=active(state);
   const locked=!!d.result?.ok;
   const section=el('section','screen lesson-page');
   section.dataset.kind=q.kind;
   section.classList.toggle('solved',locked);
-  section.append(progress((item.again?'Repaso · ':'')+taskLabel(q,unit),s.at+1,s.items.length,s.at+Number(locked)));
+  const bar=progress((item.again?'Repaso · ':'')+taskLabel(q,unit),s.at+1,s.items.length,s.at+Number(locked));
+  if(!locked)bar.append(action('Repasar','text-button','book',review,'review-base'));
+  section.append(bar);
   const body=pages(section,'lesson-body'),top=el('div','lesson-heading');
   const title=el('h1','',q.prompt);title.id='task-title';
   top.append(title);
@@ -453,6 +455,7 @@ export function lessonScreen(app,state,{render,persist,changeLang,click}){
     const lead=el('div','response-title');lead.append(icon(locked?'check':'idea'),el('strong','',locked?(s.at===0?'¡Lo lograste!':'¡Bien hecho!'):'Inténtalo de nuevo'));
     if(locked&&d.result.award)lead.append(el('b','xp-gain','+10 XP'));
     box.append(lead,el('p','',d.result.message));
+    if(!locked&&d.attempts>=2)box.append(btn('Repasar «'+basis+'»','text-button',review,'suggested-review'));
     if(d.result.context)box.append(el('small','',d.result.context));
     if(d.result.retry)box.append(el('small','','Lo practicarás con otro ejemplo antes de cerrar la lección.'));
     section.append(box);

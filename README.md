@@ -1,12 +1,12 @@
 # Lúmina · Aprende programando
 
-[**Jugar Lúmina**](https://allancs29.github.io/lumina-juego/jugar.html?v=1.4.4)
+[**Jugar Lúmina**](https://allancs29.github.io/lumina-juego/jugar.html?v=1.5.0)
 
-En **Inicio** toca **Empezar lección** y dale a Milo una orden para alcanzar el cristal. Después, en **Paso a paso**, toca una figura del diagrama y observa qué hace. Puedes elegir Python, Java o C++ arriba. Las primeras lecciones de lógica y pseudocódigo son iguales en los tres lenguajes.
+En **Inicio** toca **Empezar lección**, prueba qué sucede al recoger el cristal antes o después de acercarte y aplica esa idea a una caja cerrada. Cada una de las 22 lecciones de conceptos abre con dos casos y una pregunta. Luego resuelves sus cuatro ejercicios en orden. En **Paso a paso** puedes recorrer las instrucciones y sus diagramas. Puedes elegir Python, Java o C++ arriba. Las primeras lecciones de lógica y pseudocódigo son iguales en los tres lenguajes.
 
 El menú está abajo, también durante las lecciones. **Inicio** te permite retomar la partida. En **Mapa** puedes recorrer los niveles y ver qué sigue. **Practicar** reúne los retos que te costaron, las lecciones completadas y el Faro Norte. En **Proyectos** puedes probar tus programas y descargar el código.
 
-Las cuatro etapas del cuaderno forman la misión **El puente y el faro**. Se propone al aprender condiciones y también puedes abrirla desde Inicio o Mapa en cualquier momento. Predice si bajará el puente, repara la regla, completa el diagrama y escribe la condición que enciende el faro del Muelle de Bruma. La señal, la vagoneta y el haz de luz muestran lo que ejecuta tu programa.
+Las cuatro etapas del cuaderno forman la misión **El puente y el faro**. Se abre desde Inicio o Mapa después de completar **Elige un camino**. Las misiones que ya habías comenzado se pueden retomar. Predice si bajará el puente, repara la regla, completa el diagrama y escribe la condición que enciende el faro del Muelle de Bruma. En el muelle añades y retiras una batería, pruebas tu regla y explicas por qué cambia la luz. Puedes escribirlo o decirlo en voz alta y después comparar tu explicación. El botón **Repasar** en los ejercicios y **Pista** en la misión permiten repasar una lección relacionada y volver al mismo reto.
 
 La app se juega en vertical. Solo el mapa requiere deslizar la página. En una pantalla pequeña, los botones al pie permiten ver el contenido largo por partes. En **Ajustes** puedes cambiar el lenguaje, la luz del paisaje, los sonidos y las animaciones. Se respeta la preferencia **Reducir movimiento** del teléfono.
 
@@ -39,7 +39,7 @@ Las respuestas y los borradores se guardan en el navegador o la aplicación inst
 
 Milo es un robot farolero. El altavoz de la cabecera activa o silencia los efectos de los pasos, las respuestas y las máquinas.
 
-La versión 1.4.4 usa las partidas anteriores del curso y del cuaderno. Si el teléfono sigue mostrando la pantalla anterior, cierra la app desde el selector de aplicaciones y ábrela otra vez con conexión. La versión aparece al pie de **Ajustes**. Conserva los datos del sitio para mantener tu avance.
+La versión 1.5.0 usa las partidas anteriores del curso y del cuaderno. Si el teléfono sigue mostrando la pantalla anterior, cierra la app desde el selector de aplicaciones y ábrela otra vez con conexión. La versión aparece al pie de **Ajustes**. Conserva los datos del sitio para mantener tu avance.
 
 ## Ejecutar el proyecto
 

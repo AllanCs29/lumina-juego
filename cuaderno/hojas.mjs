@@ -1,4 +1,4 @@
-import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.4.4';
+import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.5.0';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
@@ -84,16 +84,44 @@ export function flow(s) {
 
 export function harbor(s) {
   const h=s.harbor;
+  if(h.experiment<3){
+    const load=h.experiment===1?4:3;
+    const on=gate('carga > 3',load)==='down';
+    const cells=Array.from({length:4},(_,i)=>'<i class="battery-cell'+(i<load?' charged':'')+'"></i>').join('');
+    const gauge='<div class="load-readout"><span class="battery-bank" aria-hidden="true">'+cells+'</span><strong>'+count(load)+'</strong> · '+(on?'Encendido':'Apagado')+'</div>';
+    const instructions=[
+      'Tu objetivo es decidir cuándo encender el faro. Necesita más de tres baterías. Ahora tiene justo tres. Añade una y observa la luz.',
+      'Cuatro supera el límite. Quita una batería para descubrir qué pasa justo en el límite.',
+      'La luz se apagó al volver a tres. La palabra carga representa cuántas baterías hay.'
+    ];
+    const labels=['Añadir una batería','Quitar una batería',h.report?'Volver al reto':'Escribir mi regla'];
+    return page('¿Cuándo se enciende?',gauge+'<p>'+instructions[h.experiment]+'</p>',button(labels[h.experiment],'battery-step'),'harbor-demo-'+h.experiment);
+  }
   if(!h.report) {
     const keys=['carga','>','>=','<','=='].map(k=>button(esc(k),'insert',k,'key',false,'aria-label="Insertar '+esc(k)+'"')).join('');
     const field='<label class="entry"><b>SI</b><input id="condition" aria-label="Condición para encender el faro" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="go" maxlength="90" placeholder="Tu condición" value="'+esc(h.draft)+'"></label>';
-    return page('El faro de Bruma','<p>El faro se enciende con <strong>más de 3 baterías</strong>. Escribe una condición con <code>carga</code> y un número.</p>'+field+'<div class="keys" role="group" aria-label="Teclas de pseudocódigo">'+keys+'</div>',button('Probar mi regla','harbor-test'),'harbor-edit');
+    return page('El faro de Bruma','<p>El faro se enciende con <strong>más de 3 baterías</strong>. <code>carga</code> guarda la cantidad de baterías. Completa la pregunta que va después de <strong>SI</strong>.</p>'+field+'<div class="keys" role="group" aria-label="Teclas de pseudocódigo">'+keys+'</div>',button('Probar mi regla','harbor-test'),'harbor-edit');
   }
   const result=harborTest(h.draft);
   if(result.error) return page('Revisa tu regla',note('Revisa la comparación.',result.error),button('Volver a mi regla','retry-harbor'),'harbor-result');
   const verify=button('Ver las 7 pruebas','tests','','text-button');
   const top=rule(result.condition,'enciende el faro');
-  if(result.ok) return page('El faro de Bruma',top+note('El faro se enciende a partir de 4.','Tu regla pasó las siete cargas posibles, de 0 a 6 baterías.',true)+verify,button('Terminar misión','next'),'harbor-result');
+  if(result.ok && h.reason===1){
+    const field='<label class="reason-field" for="reason-words">Mi explicación<textarea id="reason-words" rows="2" maxlength="280" placeholder="Con tres…, porque… Con cuatro…">'+esc(h.words)+'</textarea></label>';
+    return page('¿Por qué cambia la luz?','<p>Explícaselo a alguien que nunca ha programado. ¿Por qué con tres baterías el faro sigue apagado y con cuatro se enciende?</p>'+field,
+      button('Comparar mi explicación','compare-words','','primary',!h.words.trim())+button('Ya lo expliqué en voz alta','compare-oral','','text-button'),'harbor-why');
+  }
+  if(result.ok && h.reason===2){
+    const model='<div class="record ok"><strong>Una forma de explicarlo</strong><p>Tres es igual al límite. El pedido del faro exige superarlo. Cuatro sí lo supera, así que la luz se enciende.</p></div>';
+    const question='<p><strong>Si ahora pidiera «3 o más», ¿qué caso cambiaría?</strong></p>';
+    const replies=[['four','Solo el de 4'],['both','El de 3 y el de 4'],['three','Solo el de 3']];
+    const options='<div class="tokens">'+replies.map(([id,label])=>button(label,'why-pick',id,'token',false,pressed(h.guess===id))).join('')+'</div>';
+    const feedback=h.guess?note('Vuelve a comparar los dos casos.',h.guess==='four'?'Con cuatro ya se encendía. Prueba con la cantidad que iguala el límite.':'Cuatro cumple ambos pedidos. Piensa qué ocurre con tres.'):'';
+    const own=h.words?'<p class="reason-own"><b>Tu explicación</b> · '+esc(h.words)+'</p>':'';
+    return page('Pon a prueba tu explicación',own+model+question+options+feedback,button('Ajustar mi explicación','edit-words','','secondary'),'harbor-compare');
+  }
+  if(result.ok && h.reason===3)return page('Entendiste el límite',top+note('Con «3 o más» solo cambia el caso de 3.','Ahora la igualdad cuenta. Cuatro ya encendía el faro con las dos reglas.',true)+verify,button('Terminar misión','next'),'harbor-explained');
+  if(result.ok) return page('El faro de Bruma',top+note('Tu regla funciona de 0 a 6 baterías.','Pasó las siete pruebas. Ahora explica con tus palabras qué ocurre en el límite.',true)+verify,button('Explicar el cambio','begin-why'),'harbor-result');
   const m=result.mismatch;
   return page('Revisa tu regla',top+note('Prueba con '+count(m.load)+'.','Tu regla '+(m.actual==='down'?'enciende el faro.':'deja el faro apagado.')+' Con '+m.load+' debe '+(m.wanted==='down'?'encenderse.':'seguir apagado.'))+verify,button('Corregir mi regla','retry-harbor'),'harbor-result');
 }

@@ -1,4 +1,4 @@
-import {run} from '../app/engine.js?v=1.4.4';
+import {run} from '../app/engine.js?v=1.5.0';
 
 export const bridgeLoads = [1, 2, 3];
 export const harborLoads = [0, 1, 2, 3, 4, 5, 6];
@@ -60,7 +60,7 @@ export function fresh() {
     prediction:{load:2, pick:null},
     repair:{load:2, found:false, last:null, op:'>', report:false},
     flow:{yes:null, no:null, target:'yes', trace:2, report:false},
-    harbor:{draft:'', report:false}};
+    harbor:{draft:'',report:false,experiment:0,reason:0,words:'',guess:''}};
 }
 export function restore(raw) {
   const s=fresh();
@@ -77,6 +77,10 @@ export function restore(raw) {
   s.repair={load:bridgeLoads.includes(r.load)?r.load:2,found:r.found===true,last:bridgeLoads.includes(r.last)?r.last:null,op:operators.includes(r.op)?r.op:'>',report:r.found===true&&r.report===true};
   const yes=action(d.yes),no=action(d.no);
   s.flow={yes,no,target:d.target==='no'?'no':'yes',trace:bridgeLoads.includes(d.trace)?d.trace:2,report:Boolean(yes&&no&&d.report===true)};
-  s.harbor={draft:typeof h.draft==='string'?h.draft.slice(0,90):'', report:h.report===true};
+  const draft=typeof h.draft==='string'?h.draft.slice(0,90):'';
+  const report=h.report===true;
+  s.harbor={draft,report,experiment:bounded(h.experiment,3,draft||report||s.unlocked===4?3:0),
+    reason:bounded(h.reason,3),
+    words:typeof h.words==='string'?h.words.slice(0,280):'',guess:['three','four','both'].includes(h.guess)?h.guess:''};
   return s;
 }

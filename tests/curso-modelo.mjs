@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {guias} from '../app/guias.js';
+import {fresh as freshBook,restore as restoreBook} from '../cuaderno/logica.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -169,4 +171,16 @@ const py=lesson('reporte').at(-1).answer;
 assert.equal(report(csvExample,py).total,95);
 assert.equal(report('dia,importe\n'+'Prueba,11\n'.repeat(5000),py).total,55000);
 assert.throws(()=>report('dia,importe\n'+'Prueba,11\n'.repeat(5001),py));
+for(const unit of units.filter(u=>!u.exam)){
+  const guide=guias[unit.id];
+  assert(guide.title && guide.goal && guide.rule && guide.question && guide.why,unit.id);
+  assert.equal(guide.cases.length,2);
+  assert(guide.options[guide.answer]);
+}
+const previousBook={...freshBook(),page:3,unlocked:4,harbor:{draft:'carga >= 4',report:true}};
+const resumedBook=restoreBook(previousBook);
+assert.equal(resumedBook.harbor.draft,'carga >= 4');
+assert.equal(resumedBook.unlocked,4);
+assert.equal(resumedBook.harbor.experiment,3);
+assert.equal(resumedBook.harbor.reason,0);
 console.log(units.length+' lecciones, '+exerciseCount()+' ejercicios y '+total+' soluciones verificadas. Progreso, repaso, dominio y exportaciones correctos.');
