@@ -1,17 +1,18 @@
-import {turnPage,el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.5.0';
-import {lessonScreen} from './lesson.js?v=1.5.0';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.5.0';
-import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.5.0';
-import {languages,run,show,completeSource,printLine} from './engine.js?v=1.5.0';
-import {exportProject,report,csvExample,download} from './projects.js?v=1.5.0';
-import {animate,landscape,setLandscape,reducedMotion,worldTheme} from './art.js?v=1.5.0';
-import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.5.0';
-import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.5.0';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.5.0';
-import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.5.0';
+import {turnPage,el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.6.0';
+import {lessonScreen} from './lesson.js?v=1.6.0';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.6.0';
+import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.6.0';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.6.0';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.6.0';
+import {animate,landscape,setLandscape,reducedMotion,worldTheme,jewel,mountainWindow} from './art.js?v=1.6.0';
+import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.6.0';
+import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.6.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.6.0';
+import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.6.0';
 
-import {guias} from './guias.js?v=1.5.0';
-import {taller} from './taller.js?v=1.5.0';
+import {guias} from './guias.js?v=1.6.0';
+import {dailyGoal,dayKey,dueReview,leaveReview} from './repaso.js?v=1.6.0';
+import {taller} from './taller.js?v=1.6.0';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}
@@ -23,7 +24,8 @@ const book=restoreBook(savedBook);
 if(!savedBook)book.lang=state.lang;
 else try{if(!storage?.getItem(KEY))state.lang=book.lang;}catch{}
 const nextLesson=()=>nextUnit(state.done,state.track,state.returning&&!state.followBase);
-const available=unit=>unlocked(unit,state.done,state.returning);
+const needsBridge=unit=>unit?.id==='voz' && !state.returning && !state.done.voz && !state.sessions.voz && state.done.decidir && book.unlocked<4;
+const available=unit=>!!unit && !needsBridge(unit) && unlocked(unit,state.done,state.returning);
 const session=()=>state.sessions[state.key];
 const courseStep=()=>byId(session()?.id) || nextLesson();
 const bridgeReady=()=>!!(state.done.decidir || book.unlocked || book.prediction.pick || book.mistakes.some(n=>n>0));
@@ -67,16 +69,26 @@ function toggleSound(value){
   if(field)field.checked=value;
   persist();
 }
+function clearQuickReview(){
+  if(session()?.single){
+    if(state.review?.place===reviewPlace())delete state.review;
+    leaveReview(state);
+  }
+}
 function go(page){
   if(page==='map'&&state.review?.place==='map')delete state.review;
   state.page=page;click();persist();render();
 }
 function changeLang(value){state.lang=value;book.lang=value;persistBook();render(false);}
-function enter(unit,index){
+function enter(unit,index,daily=false){
+  if(needsBridge(unit)){enterBridge();return;}
   if(!available(unit))return;
+  clearQuickReview();
+  start(state,unit.id,index);
+  if(daily)session().daily=true;
   if(unit.specialty)state.track=unit.track;
   state.lastTask='lesson';
-  start(state,unit.id,index);click();persist();render();
+  click();persist();render();
 }
 function resumeLesson(){
   state.lastTask='lesson';
@@ -91,6 +103,7 @@ function beforeConditions(title,goal){
   if(next)body.append(primary('Seguir con «'+next.title+'»',()=>{dialog.close();enter(next);},'bridge-foundations'));
 }
 function enterBridge(page=book.page){
+  clearQuickReview();
   if(!bridgeReady())return beforeConditions('Antes del puente','En esta misión usarás una regla para decidir cuándo bajar el puente.');
   if(page>book.unlocked)return;
   book.page=page;state.lastTask='bridge';
@@ -102,8 +115,9 @@ function header(){
   h.append(word);
   let label='';
   if(state.page==='lesson'){
-    const {unit,d}=active(state);
-    if(unit.intro||unit.specialty||d.result?.ok)label=languageLabel(unit,state.lang);
+    const {unit,d,q}=active(state);
+    if(q.kind==='message')label='Pseudocódigo';
+    else if(unit.intro||unit.specialty||d.result?.ok)label=languageLabel(unit,state.lang);
   }
   if(state.page==='bridge'||state.page==='beacon')label='Pseudocódigo';
   if(state.review?.place===reviewPlace() && guias[state.review?.id])label=languageLabel(byId(state.review.id),state.lang);
@@ -149,6 +163,12 @@ function nav(){
   }app.append(menu);
 }
 function infoCard(u){
+  if(needsBridge(u)){
+    const {body,dialog}=modal('El puente y el faro');
+    body.append(el('p','lead','Primero pon a prueba tus decisiones en el puente y el faro. Después escribirás tus programas en '+languages[state.lang]+'.'),
+      primary('Ir a mi misión',()=>{dialog.close();enterBridge();},'prerequisite'));
+    return;
+  }
   const {body,dialog}=modal(u.title);
   const requirement=byId(u.previous)?.title;
   body.append(el('p','lead',u.summary),el('p','note','Para desbloquearla completa «'+requirement+'».'));
@@ -221,11 +241,50 @@ function ticket(label,detail,type,onClick,id){
   return button;
 }
 
+let visibleDay;
+function dailyProgress(){
+  visibleDay=dayKey();
+  const today=state.days[visibleDay]||0;
+  const days=streak(state);
+  const row=el('div','day-progress');
+  const label=el('div','day-label');
+  const goal=today>=dailyGoal?'Meta cumplida':'Meta de hoy';
+  label.append(el('strong','',goal),el('span','',today>=dailyGoal?today+' retos resueltos':today+' de '+dailyGoal+' retos'));
+  const gems=el('div','gems');
+  for(let i=0;i<dailyGoal;i++)gems.append(jewel(today>i));
+  const total=el('div','day-total');
+  total.append(icon(days?'bolt':'spark'),el('b','',days?days+(days===1?' día':' días'):state.xp+' XP'));
+  if(days)total.setAttribute('aria-label',days+(days===1?' día de racha':' días de racha'));
+  row.append(label,gems,total);
+  return row;
+}
+function reviewTicket(due){
+  return ticket('Repaso de hoy',byId(due.id).title+' · 1 reto','practice',
+    ()=>enter(byId(due.id),due.index,true),'daily-review');
+}
+function courseProgress(unit,mission){
+  const line=el('div','stop-progress');
+  const segment=sections[unit?.section]?.units||[];
+  const completed=mission?book.unlocked:segment.filter(([id])=>state.done[id]).length;
+  const total=mission?4:segment.length;
+  for(let index=0;index<total;index++){
+    const done=mission?index<completed:state.done[segment[index][0]];
+    const here=index===(mission?book.page:unit.index);
+    if(index)line.append(el('i'));
+    const mark=el('span',done?'complete':here?'current':'');
+    if(done)mark.append(icon('check'));
+    line.append(mark);
+  }
+  line.setAttribute('role','img');
+  line.setAttribute('aria-label',completed+' de '+total+(mission?' retos superados':' lecciones completadas'));
+  return line;
+}
 function home(){
   const screen=el('section','screen start-page');
   const body=pages(screen,'start-body');
   const u=courseStep(),s=session();
   const mission=bridgeFirst();
+  const due=dueReview(state);
   const startMission=()=>enterBridge();
   const courseLabel=u?u.title:state.track?'Mis proyectos':'Elige tu especialidad';
   const returnToCourse=u?resumeLesson:()=>go(state.track?'gallery':'choice');
@@ -237,22 +296,26 @@ function home(){
     title.textContent=missionTitle;
     goal.textContent=['Decide si hay energía para bajar el puente.','Encuentra el fallo y repara la regla.','Traza los caminos del sí y del no.','Escribe la condición que enciende el faro.'][book.page];
     startButton=primary(book.unlocked||book.prediction.pick?'Continuar misión':'Empezar misión',startMission,'bridge');
-    other=ticket(courseLabel,u?(s?'Retomar mi lección':'Seguir el curso'):'Curso', 'book',returnToCourse,'start');
+    if(due)other=reviewTicket(due);
+    else if(!needsBridge(u))other=ticket(courseLabel,u?(s?'Retomar mi lección':'Seguir el curso'):'Curso', 'book',returnToCourse,'start');
   }else{
     if(u){
       const unitNumber='Lección '+(u.index+1)+' de '+sections[u.section].units.length;
-      caption.textContent=s?.single?'Repaso':sections[u.section].title+' · '+unitNumber;
-      if(s?.preparation && !s.at && guias[u.id])goal.textContent='Preparación · '+guias[u.id].title;
+      caption.textContent=s?.single?'Repaso · 1 reto':sections[u.section].title;
+      if(!s?.single)caption.append(el('span','',unitNumber));
+      if(s?.preparation && !s.at && guias[u.id])goal.textContent=guias[u.id].title;
       else goal.textContent=s?'Reto '+(s.at+1)+' de '+s.items.length+' · '+lesson(u.id,state.lang,s.items[s.at].seed)[s.items[s.at].index].prompt:u.summary;
     }else{
       caption.textContent=state.track?'Especialidad completada':'Base completada';
       goal.textContent=state.track?'Prueba tus programas y descarga el código.':'Elige desarrollo web o automatización de datos.';
     }
     title.textContent=courseLabel;
-    const label=u?(s?'Continuar lección':'Empezar lección'):state.track?'Abrir proyectos':'Elegir especialidad';
+    const label=u?(s?.single?'Continuar repaso':s?'Continuar lección':'Empezar lección'):state.track?'Abrir proyectos':'Elegir especialidad';
     startButton=primary(label,returnToCourse,'start');
-    const missionStatus=book.unlocked===4?'Completada':book.unlocked?'Reto '+(book.page+1)+' de 4':'4 retos';
-    other=ticket(missionTitle,bridgeReady()?'Misión de condiciones · '+missionStatus:'Después de «Elige un camino»','bridge',startMission,'bridge');
+    if(s?.single)other=action('Volver a mi ruta','text-button','back',()=>{clearQuickReview();go('home');},'exit-review');
+    else if(due)other=reviewTicket(due);
+    else if(bridgeReady()&&book.unlocked<4)other=ticket(missionTitle,'Reto '+(book.page+1)+' de 4','bridge',startMission,'bridge');
+    else if(book.unlocked===4)other=ticket(missionTitle,'Ver misión completada','bridge',()=>enterBridge(4),'bridge');
   }
   const dock=mission?book.page>=3:u?.theme===1;
   const picture=landscape(true);
@@ -261,11 +324,20 @@ function home(){
   const place=el('div','place');
   place.append(el('span','',dock?'Muelle de Bruma':'Ferrocarril del Norte'),el('span','',worldTheme().clock));
   view.append(picture,place);
-  copy.append(caption,title,goal,startButton);
-  body.append(view,copy,other);
+  copy.append(caption);
+  if(!s?.single&&(u||mission))copy.append(courseProgress(u,mission));
+  copy.append(title,goal,startButton);
+  body.append(view,copy);
+  if(other)body.append(other);
+  body.append(dailyProgress());
   app.append(screen);
 }
 
+function mapBanner(title,completed,total,region){
+  const label=el('div','line-name '+region);
+  label.append(el('h2','',title),el('span','',completed+' / '+total));
+  return label;
+}
 function mapRow({title,detail,passed,allowed,current,mark,enter}){
   const status=passed?'done':allowed?'next':'locked';
   const row=btn('','unit '+status,enter);
@@ -280,9 +352,7 @@ function mapRow({title,detail,passed,allowed,current,mark,enter}){
 }
 function bridgeMap(body){
   const line=el('div','line-group mission-line');
-  const head=el('div','line-name');
-  head.append(el('h2','',missionTitle),el('span','',book.unlocked+' / 4'));
-  line.append(head);
+  line.append(mapBanner(missionTitle,book.unlocked,4,'port'));
   for(let i=0;i<(book.unlocked===4?5:4);i++){
     const allowed=bridgeReady() && i<=book.unlocked;
     const row=mapRow({
@@ -332,14 +402,13 @@ function map(){
     const specialty=['web','data'].includes(section.id);
     if(specialty&&section.id!==state.track)continue;
     const members=units.filter(x=>x.track===section.id),completed=members.filter(x=>state.done[x.id]).length;
-    const line=el('div','line-group'),title=el('div','line-name');
-    title.append(el('h2','',section.title),el('span','',completed+' / '+members.length));
-    line.append(title);
+    const line=el('div','line-group');
+    line.append(mapBanner(section.title,completed,members.length,section.id));
     for(const item of members){
       const allowed=available(item),current=!bridgeFirst()&&u?.id===item.id;
       const row=mapRow({
         title:item.title, current, allowed, passed:!!state.done[item.id],mark:item.exam?'flag':'play',
-        detail:item.exam?'Prueba de dominio':languageLabel(item,state.lang)+' · '+lesson(item.id,state.lang).length+' retos',
+        detail:item.exam?'Prueba de dominio':current?lesson(item.id,state.lang).length+' retos':item.summary,
         enter:()=>current?resumeLesson():state.done[item.id]?revisitUnit(item):allowed?enter(item):infoCard(item)
       });
       row.dataset.unit=item.id;line.append(row);
@@ -377,6 +446,8 @@ function practice(){
   const body=pages(screen);
   const mistakes=Object.values(state.practice).filter(x=>byId(x.id)).sort((a,b)=>b.misses-a.misses);
   const done=units.filter(u=>state.done[u.id]);
+  const due=dueReview(state);
+  if(due && !session()?.single)body.append(reviewTicket(due));
   function group(title,entries,onStart,id){
     const panel=el('div','practice-list'),caption=el('label','',title);
     const select=el('select','case-select');select.id='review-'+id;
@@ -395,7 +466,14 @@ function practice(){
   if(!done.length&&!mistakes.length){
     const scene=landscape(true);
     setLandscape(scene,true,true);
-    body.append(scene,el('p','lead','Aquí encontrarás los ejercicios que conviene repetir. Al aprender condiciones podrás probar tus reglas en el Faro Norte.'));
+    body.append(scene,el('p','lead','Empieza con Milo. Aquí aparecerán retos nuevos para recordar lo aprendido y reforzar los pasos difíciles.'),
+      primary(session()?'Seguir practicando':'Empezar la primera lección',resumeLesson,'start-practice'));
+  }
+  if(state.done.decidir){
+    body.append(ticket('Tú pones la prueba','Encuentra el fallo de la puerta','trace',()=>enter(byId('decidir'),4),'practice-door'));
+  }
+  if(state.done.pasos && !state.firstMessage){
+    body.append(ticket('Tu primer mensaje','Escribe una orden para Milo','code',()=>enter(byId('pasos'),4),'practice-message'));
   }
   body.append(ticket('Faro Norte',beaconReady()?'Prueba tu regla con 2, 3 y 4 baterías':'Después de «Elige un camino»','beacon',
     ()=>beaconReady()?go('beacon'):beforeConditions('Antes del Faro Norte','En este laboratorio vas a probar una condición con tres cargas distintas.'),'beacon'));
@@ -407,6 +485,13 @@ function gallery(){
   screen.append(el('h1','','Proyectos'));
   const body=pages(screen,'project-list');
   body.append(action('Escribir código libre','primary','code',laboratory,'sandbox'));
+  if(state.firstMessage)body.append(ticket('Mi mensaje','«'+state.firstMessage+'»','code',()=>{
+    const {body}=modal('Mi mensaje');
+    const source=printLine(JSON.stringify(state.firstMessage),state.lang);
+    const output=el('div','console-out');
+    output.append(highlight(source));
+    body.append(el('b','',languages[state.lang]),output,action('Paso a paso','secondary','trace',()=>explainProgram(source,state.lang),'my-message-trace'));
+  },'my-message'));
   for(const [id,item] of Object.entries(projects)){
     const solved=state.gallery[id],unit=units.find(u=>u.award===id);
     const row=ticket(item.name,solved?'Probar y descargar':'En «'+unit.title+'»',solved?'code':'lock',
@@ -511,14 +596,19 @@ function summary(){
   const body=pages(screen);
   const canvas=el('canvas','scene');stage.append(canvas,el('span','speech','¡Vamos!'));
   body.append(stage,el('span','signed',rec.practice?'Repaso completado':unit.exam?'Prueba superada':'Lección completada'),el('h1','',unit.title));
+  if(!rec.practice && unit.id==='pasos' && state.firstMessage){
+    stage.lastElementChild.textContent=state.firstMessage;
+    stage.lastElementChild.classList.toggle('long',state.firstMessage.length>14);
+    body.append(el('p','lead','Ordenaste las instrucciones y ejecutaste tu primer mensaje. Puedes volver a verlo en Proyectos.'));
+  }
   const badges=el('div','stats');
-  badges.append(el('span','',rec.count+(rec.count===1?' ejercicio':' ejercicios')),el('span','',rec.earned+' XP'),el('span','',streak(state)+' '+(streak(state)===1?'día':'días')));
+  badges.append(el('span','',rec.count+(rec.count===1?' ejercicio':' ejercicios')),el('span','',rec.earned?'+'+rec.earned+' XP':'Práctica'),el('span','',streak(state)+' '+(streak(state)===1?'día':'días')));
   body.append(badges);
   if(unit.award&&!rec.practice){
     const prize=el('article','prize');prize.append(icon('lab'),el('strong','',projects[unit.award].name),el('p','',projects[unit.award].about),btn('Abrir mi proyecto','text-button',()=>openProject(unit.award),'open-project'));
     body.append(prize);
   }
-  if(unit.id==='decidir'&&rec.first&&next?.id==='voz'){
+  if(unit.id==='decidir'&&rec.first&&next?.id==='voz'&&!bridgeDue()){
     const bridge=el('div','handoff');
     bridge.append(el('p','note','Este mismo plan se puede escribir en '+languages[state.lang]+'. Puedes cambiar el lenguaje arriba.'));
     const pair=el('div','bridge-example');
@@ -527,7 +617,18 @@ function summary(){
   }
   if(unit.id==='caja'&&rec.first)body.append(el('p','note','Ya puedes avanzar a diseño de algoritmos.'));
   if(unit.id==='balance'&&rec.first)body.append(el('p','note','Ya puedes elegir entre desarrollo web y automatización de datos.'));
-  const choose=unit.id==='balance'&&!rec.practice;
+  if(rec.practice){
+    const mission=bridgeFirst();
+    const label=mission?'Volver a la misión':session()?'Volver a mi lección':'Volver a mi ruta';
+    screen.append(primary(label,()=>turnPage(()=>{
+      if(mission)enterBridge();
+      else if(session())resumeLesson();
+      else go('home');
+    }),'next'));
+    app.append(screen);closeArt=animate(canvas,unit.theme,'ok');
+    return;
+  }
+  const choose=unit.id==='balance';
   const checkpoint=unit.id==='decidir'&&rec.first&&bridgeDue();
   screen.append(primary(choose?'Elegir especialidad':checkpoint?'Jugar la misión del puente':next&&rec.first?'Siguiente lección':'Ver mapa',()=>turnPage(()=>{
     if(choose)go('choice');
@@ -549,7 +650,7 @@ function reviewGuide(id){
   persist();render();
 }
 function lessonBasis(unit,q){
-  if(q.quoteDemo)return 'mensajes';
+  if(q.quoteDemo||q.kind==='message')return 'mensajes';
   if(q.box)return 'entradas';
   if(q.loopFlow)return 'bucle';
   if(q.flow && !unit.intro)return 'mapa';
@@ -610,7 +711,22 @@ window.addEventListener('popstate',event=>{
   render(false);persist();
 });
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>render(false));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPreferences();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  applyPreferences();
+  if(state.page==='home'&&visibleDay!==dayKey())render(false);
+});
+const desktop=matchMedia('(min-width: 541px)');
+function backdrop(){
+  const existing=document.querySelector('.mountain-window');
+  if(!desktop.matches){existing?.remove();return;}
+  if(existing)return;
+  const sky=el('canvas','mountain-window');
+  sky.width=460;sky.height=184;sky.setAttribute('aria-hidden','true');
+  mountainWindow(sky);document.body.prepend(sky);
+}
+desktop.addEventListener('change',backdrop);
+backdrop();
 render();persist();
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const workers=navigator.serviceWorker;

@@ -1,5 +1,5 @@
-import {intro,foundations} from './foundations.js?v=1.5.0';
-import {languages,printLine,translate,convertExpr,show} from './engine.js?v=1.5.0';
+import {intro,foundations} from './foundations.js?v=1.6.0';
+import {languages,printLine,translate,convertExpr,show} from './engine.js?v=1.6.0';
 
 export const sections=[intro,
  {id:'logic',title:'Lógica de programación',summary:'Expresa una idea con instrucciones y decisiones.',units:[
@@ -112,7 +112,7 @@ export function lesson(id,selected='py',seed=0){
   switch(id){
     case 'voz':return [
       piece('Haz que Milo diga «'+greet+'»','En pseudocódigo usaste MOSTRAR. En '+languages[l]+' usamos '+output+'. Toca el texto que completa la instrucción.','print(§)',[text,'"Adiós"','"Gracias"'],stdout(greet),'Elige el texto que coincide con el saludo. Las comillas señalan dónde empieza y termina el mensaje.',{explain:'Las comillas indican que hay texto. Milo muestra lo que está dentro.'}),
-      {...predict('¿Qué dirá Milo?','Ahora elige lo que aparece en pantalla. Las comillas marcan el texto en el código. Milo solo dice lo que va dentro.','print('+msg+')',[word,msg,output],'Elige solo las letras que se ven en el globo.'),quoteDemo:true,examplePair:[print('"Luz"'),'Luz']},
+      {...predict('¿Qué dirá Milo?','Ahora elige lo que aparece en pantalla. Las comillas marcan el texto en el código. Milo solo dice lo que va dentro.','print('+msg+')',[word,msg,output],'Busca las letras entre comillas. Solo esas letras llegan al globo.'),quoteDemo:true,examplePair:[print('"Luz"'),'Luz']},
 
       build('Arma el saludo «'+first+'»','Toca las piezas en orden. Puedes tocar la última para quitarla o arrastrar para cambiar el orden.',[start[0],'"'+first+'"',start[1]],'',stdout(first),'Primero la orden de salida, después el mensaje entre comillas y al final el cierre.'),
       write('Cambia el mensaje a «'+word+'»','Prueba a cambiar solo lo que está entre comillas. Verás el resultado mientras escribes.','print('+msg+')',stdout(word),'Reemplaza el saludo que está dentro de las comillas por '+word+'.',{initial:print(text),example:print('"Sol"')}),

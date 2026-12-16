@@ -1,9 +1,11 @@
-import {trailResult} from './foundations.js?v=1.5.0';
-import {run,show} from './engine.js?v=1.5.0';
-import {byId,lesson,matrix} from './route.js?v=1.5.0';
+import {dailyGoal,dayKey,leaveReview,scheduleReview,rememberPlace} from './repaso.js?v=1.6.0';
+import {doorPlan,evaluateDoor} from './pruebas.js?v=1.6.0';
+import {trailResult} from './foundations.js?v=1.6.0';
+import {run,show} from './engine.js?v=1.6.0';
+import {byId,lesson,matrix} from './route.js?v=1.6.0';
 
 export const KEY='lumina.aprende.1';
-export const dayKey=(date=new Date())=>[date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
+export {dayKey};
 export function empty(lang='py'){
   return {lang,revision:2,returning:false,followBase:true,active:'pasos',page:'lesson',track:'',sessions:{},done:{},gallery:{},practice:{},xp:0,days:{},visits:{},sound:true};
 }
@@ -12,6 +14,22 @@ export function restore(storage){
     const obj=JSON.parse(storage?.getItem(KEY)||'null');
     if(obj&&['py','cpp','java'].includes(obj.lang)&&obj.done&&obj.sessions&&byId(obj.active)){
       const state={...empty(),...obj};
+      // Keep the cursor and draft slots intact when adding the new final challenges.
+      for(const id of ['pasos','decidir']){
+        const s=state.sessions[id];
+        if(s && !s.single && !s.items.some(item=>item.index===4)){
+          s.items.push({index:4,seed:s.items[0]?.seed??0});
+        }
+      }
+      if(!obj.reviews){
+        // Give existing players a way to revisit finished lessons with a new example.
+        for(const id of Object.keys(state.done)){
+          if(!state.done[id]||!byId(id))continue;
+          const missed=Object.values(state.practice).filter(m=>m.id===id).sort((a,b)=>b.misses-a.misses)[0];
+          const seed=Math.max(0,(state.visits[id]||1)-1);
+          scheduleReview(state,{index:missed?.index??0,seed},id,!!missed);
+        }
+      }
       if(!obj.revision){
         state.returning=true;state.followBase=false;
         // Rebuild old feedback without grading again, preserving points and attempts.
@@ -72,13 +90,16 @@ export function newDraft(q){
 export function start(state,id,reviewIndex){
   const u=byId(id);
   if(!u)return;
-  state.active=id;state.page='lesson';
   const single=Number.isInteger(reviewIndex),key=single?id+'-practice':id;
+  if(single)rememberPlace(state);
+  else if(state.sessions[state.key]?.single)leaveReview(state);
+  state.active=id;state.page='lesson';
   if(!single)state.followBase=u.intro;
   state.key=key;
   if(single||!state.sessions[key]){
     const seed=state.visits[id]||0;
-    const items=single?[{index:reviewIndex,seed:seed+1,again:true}]:lesson(id,state.lang,seed).map((_,index)=>({index,seed}));
+    const previous=state.reviews?.[id+'.'+reviewIndex]?.seed;
+    const items=single?[{index:reviewIndex,seed:(previous??seed)+1,again:true}]:lesson(id,state.lang,seed).map((_,index)=>({index,seed}));
     state.sessions[key]={id,items,at:0,earned:0,answers:{},drafts:{},single,attempts:0,preparation:single?null:{}};
   }
   return active(state);
@@ -92,6 +113,8 @@ export function active(state){
   return {s,item,unit,q,d};
 }
 export function program(q,d){
+  if(q.kind==='message')return 'MOSTRAR '+JSON.stringify(d.text.trim());
+  if(q.kind==='probe')return doorPlan(q.limit,d.choice||'>');
   if(q.kind==='trailPlan')return d.picks.join(' · ');
   if(q.kind==='trail')return q.code||d.choice;
   if(q.kind==='piece'||q.kind==='visual')return q.base.split('§').join(d.choice||'§');
@@ -121,7 +144,7 @@ function checkProgram(q,d){
       if(display(expected,q.lang)===display(r.value,q.lang))message='El contenido se ve igual, pero cambia el tipo. Revisa si necesitas texto o un número.';
       else if(q.box&&q.kind==='piece')message=d.choice==='"'+q.box+'"'?'Con comillas le pides a Milo repetir la palabra «'+q.box+'». Usa la caja sin comillas para leer su contenido.':'Esa opción muestra un valor fijo. Usa el nombre de la caja para leer su contenido.';
       else if(q.kind==='piece'&&d.choice.startsWith('"')&&typeof expected[0]==='number')message='Entre comillas la operación se muestra como texto. Para obtener un número, deja que la máquina haga la cuenta.';
-      else if(q.cases.length===1&&q.kind==='piece')message='Tu instrucción muestra «'+display(r.value,q.lang)+'». Busca «'+display(expected,q.lang)+'» y prueba otra pieza.';
+      else if(q.cases.length===1&&q.kind==='piece')message='Tu instrucción muestra «'+display(r.value,q.lang)+'». '+(d.attempts?'Busca «'+display(expected,q.lang)+'» y prueba otra pieza.':'Compara lo que aparece con lo que pide el reto.');
       else if(q.kind==='build')message='El orden cambió el resultado. Mira qué instrucción se ejecutó primero.';
       return fail(message,{caseAt:i,context});
     }
@@ -132,6 +155,13 @@ export function isIncrement(source){
   return /^(?:veces\s*\+\+|\+\+\s*veces|veces\s*\+=\s*1|veces\s*=\s*(?:veces\s*\+\s*1|1\s*\+\s*veces))\s*;?$/.test(source.trim());
 }
 export function check(q,d){
+  if(q.kind==='probe')return evaluateDoor(q,d);
+  if(q.kind==='message'){
+    if(!d.text.trim())return fail('Escribe un mensaje para que Milo pueda decirlo.');
+    const result=resultAt(q,d);
+    if(result.error)return fail(result.error);
+    return success('Milo ejecutó tu orden. MOSTRAR indica la acción y el texto entre comillas es lo que dice.');
+  }
   if(q.kind==='trail'){
     if(d.choice===q.answer)return success(q.explain);
     if(q.mode==='guess')return fail(d.choice==='B'?'B es la primera parada. Falta seguir la segunda flecha.':'Esa es la casilla inicial. Sigue las dos flechas para saber dónde termina Milo.');
@@ -160,12 +190,14 @@ export function check(q,d){
     if(q.quoteDemo){
       if(right)return success('Exacto. Las comillas indican dónde empieza y termina el texto. En pantalla aparece '+output+'.');
       if(d.choice==='"'+q.answer+'"')return fail('Elegiste el texto tal como se escribe en la instrucción. Aquí buscamos lo que dice Milo. Las comillas se quedan en el código.');
-      return fail('«'+d.choice+'» indica cómo mostrar el mensaje. Busca las palabras que aparecen en el globo de Milo.');
+      return fail('«'+d.choice+'» indica cómo mostrar el mensaje. Fíjate en las letras entre comillas. ¿Cuáles dirá Milo?');
     }
     if(q.box&&d.choice===q.box)return fail('Elegiste la etiqueta de la caja. Para ver el resultado, mira el dato que guardó LEER.');
     if(q.box&&d.choice==='LEER')return fail('LEER guarda el dato de entrada en la caja. MOSTRAR enseña su contenido.');
     const label=q.code.includes('return ')?'La función devuelve ':'En pantalla aparece ';
-    return right?success(q.explain||label+output+'. '+q.hint):fail(label+output+'. '+q.hint);
+    if(right)return success(q.explain||label+output+'. '+q.hint);
+    if(!d.attempts)return fail(q.hint);
+    return fail(label+output+'. '+q.hint);
   }
   if(q.kind==='choose'||q.kind==='visual')return d.choice===q.answer?success(q.explain||q.tip):fail(q.hint);
   if(q.kind==='build'&&!q.cases){
@@ -184,6 +216,8 @@ export function submit(state){
     return res;
   }
   const needsRetry=d.attempts>0||d.hint||(unit.exam&&d.showExample);
+  if(q.kind!=='message')scheduleReview(state,item,unit.id,needsRetry);
+  else state.firstMessage=d.text.trim();
   if(needsRetry&&!s.single&&(!item.again||unit.exam)){
     s.items.push({index:item.index,seed:item.seed+1,again:true});res.retry=true;
   }else if(!needsRetry)delete state.practice[k];
@@ -191,6 +225,7 @@ export function submit(state){
   res.award=award;
   state.xp+=award;s.earned+=award;
   const day=dayKey();state.days[day]=(state.days[day]||0)+1;
+  res.goalReached=state.days[day]===dailyGoal;
   const solution={source:program(q,d),lang:q.lang,fn:q.fn,input:q.cases?.[0]?.[0]||{},seed:item.seed};
   if(q.project)solution.project=q.project;
   if(q.kind==='webcode')solution.source=d.text.trim();
@@ -202,7 +237,7 @@ export function advance(state){
   if(!d.result?.ok)return;
   if(s.at+1<s.items.length){s.at++;return;}
   state.visits[s.id]=(state.visits[s.id]||0)+1;
-  const first=!state.done[s.id];
+  const first=!s.single&&!state.done[s.id];
   if(!s.single){
     state.done[s.id]=true;
     const solution=Object.values(s.answers).find(a=>a.project===unit.award);
@@ -212,7 +247,9 @@ export function advance(state){
     }
   }
   state.summary={id:unit.id,earned:s.earned,count:s.items.length,practice:s.single,first,attempts:s.attempts};
-  delete state.sessions[state.key];state.key='';state.page='summary';
+  if(s.single)leaveReview(state,true);
+  else{delete state.sessions[state.key];state.key='';}
+  state.page='summary';
 }
 export function streak(state){
   const date=new Date();let n=0;

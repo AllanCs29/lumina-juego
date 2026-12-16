@@ -1,7 +1,7 @@
 // Actividades compartidas por todos los lenguajes. Las de pseudocódigo pasan por el intérprete.
 export const intro={
   id:'base',title:'Antes del código',summary:'Piensa en pasos y prueba tus ideas con palabras.',units:[
-    ['pasos','Piensa en pasos','Guía a Milo y comprueba por qué importa el orden.'],
+    ['pasos','Piensa en pasos','Ordena los pasos de Milo y ejecuta tu primer mensaje.'],
     ['mensajes','Tu primer pseudocódigo','Dale instrucciones a Milo con palabras en español.'],
     ['entradas','Del dato al resultado','Recibe un dato, guárdalo en una caja y cámbialo.'],
     ['decidir','Elige un camino','Usa una condición para decidir qué debería pasar.']
@@ -49,14 +49,17 @@ export function foundations(id,seed=0){
       select('trail','Lleva a Milo al cristal','Una instrucción es una orden concreta. Toca una dirección y Milo se moverá una casilla.','',[direction,opposite],'Mira en qué lado está el cristal y elige la flecha que apunta hacia él.',{
         mode:'walk',start:1,goal:1+offset,explain:'Diste una instrucción y viste el resultado. Cada flecha mueve a Milo una casilla.'
       }),
-      select('trail','¿En qué casilla termina?','Ahora tú predices el resultado. Milo hará los dos movimientos que ves debajo. Elige la letra de la última casilla.',direction+'   ·   '+direction,[place[goal],place[1],place[start]],'Sigue las dos flechas con el dedo, una por una.',{
+      select('trail','¿En qué casilla termina?','Sigue las dos flechas desde la casilla de Milo. Elige dónde terminará.',direction+'   ·   '+direction,[place[goal],place[1],place[start]],'Sigue las dos flechas con el dedo, una por una.',{
         mode:'guess',start,goal,plan:[direction,direction],explain:'Salió de '+place[start]+', pasó por B y llegó a '+place[goal]+'. Seguiste las órdenes en el mismo orden en que se ejecutan.'
       }),
       build('Primero llega, luego recoge','Milo solo puede recoger el cristal si está encima de él. Toca las dos órdenes en el orden que debería seguir.',[direction,'Recoger'],'Primero mueve a Milo hacia la '+side+'. Después ya podrá recoger el cristal.',{
         trail:true,start:1,goal:1+offset,explain:'Cambiar el orden cambia lo que ocurre. Un algoritmo es una serie de pasos para resolver un problema.'
       }),
       kind('trailPlan','Escribe un plan de tres pasos','Toca una orden por cada paso. Puedes repetirla. Llega hasta el cristal y recógelo.','Avanza dos veces hacia la '+side+' y recoge el cristal al final.',{
-        start,goal,steps:3,plan:[direction,direction,'Recoger'],explain:'Creaste un algoritmo de tres pasos. Ahora vamos a escribir instrucciones con palabras.'
+        start,goal,steps:3,plan:[direction,direction,'Recoger'],explain:'Tu plan de tres pasos funciona. Ahora dale una orden con palabras.'
+      }),
+      kind('message','Tu primer mensaje','Un programa sigue instrucciones. Escribe tu mensaje y mira cómo se forma la orden MOSTRAR. Ejecútala para que Milo hable.','Escribe solo lo que quieras que diga Milo. El juego añade la orden MOSTRAR y las comillas.',{
+        sample:['Hola, Milo','Listo','Llegué'][v]
       })
     ];
     case 'mensajes':return [
@@ -98,7 +101,10 @@ export function foundations(id,seed=0){
         cases:readings([fee,fee-1,fee+1]),explain:'La decisión funcionó por debajo del límite, justo en él y por encima.'
       }),
       write('Repara el plan de Milo','El plan muestra los mensajes al revés. Corrige las dos líneas MOSTRAR. Con '+fee+' '+key+' o más debe decir «'+action+'». Con menos, «'+otherwise+'».','LEER '+key+'\n'+branch(key+' >= '+fee),readings([fee-1,fee,fee+2,0]),'La primera orden MOSTRAR se ejecuta si hay suficientes '+key+'. La segunda corresponde a SINO.',{
-        initial:'LEER '+key+'\n'+branch(key+' >= '+fee,otherwise,action),lines:7,explain:'Ya sabes leer datos, seguir una condición y mostrar un resultado. Ahora verás cómo escribir estas ideas en tu lenguaje.'
+        initial:'LEER '+key+'\n'+branch(key+' >= '+fee,otherwise,action),lines:7,explain:'Reparaste las dos ramas. Ahora te toca elegir con qué datos probar una regla.'
+      }),
+      kind('probe','Tú pones la prueba','La puerta debe abrir con '+(10+v)+' fichas o más. La máquina exige más de '+(10+v)+'. Busca el caso donde se equivoca.','El signo > solo acepta una cantidad mayor. Prueba el mínimo exacto y compáralo con otra cantidad.',{
+        limit:10+v
       })
     ];
     default:throw Error('Actividad de lógica desconocida');

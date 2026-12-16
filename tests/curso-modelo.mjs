@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {dayKey,dueReview,scheduleReview} from '../app/repaso.js';
+import {doorValues,doorTrial,evaluateDoor} from '../app/pruebas.js';
 import {guias} from '../app/guias.js';
 import {fresh as freshBook,restore as restoreBook} from '../cuaderno/logica.mjs';
 import {execFileSync} from 'node:child_process';
@@ -18,6 +20,10 @@ const paths=[
 function solution(q){
   const d={...newDraft(q),choice:q.answer,text:q.answer||'',picks:q.words||[],phase:3};
   if(q.kind==='trailPlan')d.picks=q.plan;
+  if(q.kind==='message')d.text='¡Hola, mundo!';
+  if(q.kind==='probe'){
+    d.picks=[q.limit+1,q.limit];d.choice='>=';d.predictions=['Abre','Espera'];
+  }
   if(q.kind==='grid')d.picks=paths[q.level];
   if(q.kind==='search'){
     d.picks=[];
@@ -27,8 +33,8 @@ function solution(q){
 }
 function solve(state){
   const {d,q}=active(state);
-  const {choice,text,picks,phase}=solution(q);
-  Object.assign(d,{choice,text,picks,phase});
+  const {choice,text,picks,phase,predictions}=solution(q);
+  Object.assign(d,{choice,text,picks,phase,predictions});
   const res=submit(state);
   assert.equal(res.ok,true,q.prompt+' · '+res.message);
   const xp=state.xp;submit(state);assert.equal(state.xp,xp);
@@ -120,6 +126,68 @@ assert(run('SI 2 > 1 ENTONCES\nMOSTRAR "Sí"','pseudo').error);
 assert(run('SINO\nMOSTRAR "Sí"','pseudo').error);
 assert(run('MOSTRAR window.alert()','pseudo').error);
 assert(run('MOSTRAR "Ana"\nFIN SI','pseudo').error);
+// All ordered pairs must agree with execution, including the boundary cases.
+for(const limit of [10,11,12]){
+  const values=doorValues(limit);
+  for(const a of values)for(const b of values){
+    const picks=[a,b],predictions=picks.map(n=>n>limit?'Abre':'Espera');
+    const trial=choice=>evaluateDoor({limit},{picks,predictions,choice});
+    assert.equal(doorTrial(limit,a).mismatch,a===limit);
+    if(a===b||!picks.includes(limit)){
+      assert.equal(trial('>=').step,'pick');
+    }else{
+      assert(trial('').ready);
+      for(const sign of ['==','>'])assert.equal(trial(sign).step,'repair');
+      assert(trial('>=').ok);
+      predictions[1]=predictions[1]==='Abre'?'Espera':'Abre';
+      assert.equal(trial('>=').step,'predict');assert.equal(trial('>=').index,1);
+    }
+  }
+}
+for(const id of ['pasos','decidir']){
+  const inProgress=empty('java'),{s}=start(inProgress,id);
+  s.items.pop();s.at=3;active(inProgress).d.text='Mi borrador original';
+  const reopened=restore({getItem:()=>JSON.stringify(inProgress)});
+  assert.equal(active(reopened).d.text,'Mi borrador original');
+  assert.equal(active(reopened).s.items.length,5);
+  assert.equal(active(reopened).s.items.at(-1).index,4);
+}
+{
+  const sample=empty(),date=n=>new Date(2025,11,31+n,23,30);
+  assert.equal(dayKey(date(1)),'2026-1-1');
+  const item={index:0,seed:0};
+  scheduleReview(sample,item,'pasos',false,date(0));
+  assert.equal(dueReview(sample,date(1)),undefined);
+  sample.done.pasos=true;
+  for(const [day,level] of [[1,0],[4,1],[11,2],[25,3],[39,3]]){
+    assert.equal(dueReview(sample,date(day-1)),undefined);
+    assert.equal(dueReview(sample,date(day)).level,level);
+    scheduleReview(sample,item,'pasos',false,date(day));
+  }
+  scheduleReview(sample,{...item,index:1},'pasos',true,date(53));
+  assert.equal(dueReview(sample,date(54)).index,1);
+  assert.equal(dueReview(sample,date(54)).level,0);
+  const {s}=start(sample,'mensajes');
+  s.at=1;active(sample).d.text='Mi borrador';sample.track='web';
+  const bookmark=structuredClone(s);
+  const review=start(sample,'pasos',0);
+  review.s.daily=true;solve(sample);
+  assert.deepEqual(active(sample).s,bookmark);
+  assert.equal(sample.xp,0);
+  assert.equal(sample.active,'mensajes');
+  assert.equal(sample.track,'web');
+  assert.equal(dueReview(sample),undefined);
+}
+{
+  const saved=empty('cpp');saved.done.pasos=true;saved.visits.pasos=2;
+  saved.practice['pasos.1']={id:'pasos',index:1,misses:3};
+  const updated=restore({getItem:()=>JSON.stringify(saved)});
+  assert.equal(dueReview(updated),undefined);
+  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+  const exercise=dueReview(updated,tomorrow);
+  assert.equal(exercise.id,'pasos');assert.equal(exercise.index,1);assert(exercise.reinforce);
+  assert.equal(exercise.seed,1);
+}
 const legacy=empty('cpp');delete legacy.revision;delete legacy.followBase;delete legacy.returning;
 start(legacy,'voz');solve(legacy);active(legacy).d.choice='"Nube"';submit(legacy);
 active(legacy).d.result.message='Anterior';

@@ -1,5 +1,5 @@
 // Pixel coordinates are shared by the scene, the route portrait and the moving board piece.
-import {drawMilo} from './milo.js?v=1.5.0';
+import {drawMilo} from './milo.js?v=1.6.0';
 const W=216,H=102;
 const palettes=[
  ['#7776df','#afa2fa','#ffcca3','#9488cc','#696ec2','#554f98','#84cfe4','#68aacc','#b9f7f2'],
@@ -261,6 +261,124 @@ export function animateTrail(canvas,positions,goal,face,grabbed,onStep,from=0){
       || positions[i]-(positions[i-1]??positions[i]) || 1;
     const stride=fraction>0?(fraction<.5?1:-1):0;
     drawMilo(c,x,79-jump,finished?face:'idle',t,direction,stride);
+    if(finished&&face==='miss'){
+      // A failed instruction stops on the current platform, even with motion off.
+      const y=reduced?30:30+Math.round(Math.sin(t/2));
+      disk(x,y,8,8,'#481e30');disk(x,y,7,7,'#ac3146');
+      for(let j=-3;j<=3;j++){
+        rect(x+j-1,y+j-1,3,2,'#fff9e8');rect(x+j-1,y-j-1,3,2,'#fff9e8');
+      }
+    }
     if(finished&&face==='ok')for(let j=0;j<4;j++)star(x+(j%2?1:-1)*(9+j*2),39+((t+17*j)%25),'#ffe980');
   });
+}
+
+// A second setting for the same idea. The coin cannot pass through a closed lid.
+export function animateChest(canvas,answer){
+  const c=canvas.getContext('2d'),{rect,disk,star}=pen(c);
+  const ink='#30233d',gold='#ffbd48',light='#fff7ad';
+  let last=-1;
+  return playScene(canvas,(ms,still,resized)=>{
+    const tick=Math.floor(ms/75);
+    if(!resized&&tick===last)return;
+    last=tick;
+    const width=canvas.width,x=Math.round(width*.59);
+    const success=answer===1,failed=answer===0;
+    const t=still?1:Math.min(ms/870,1);
+    c.drawImage(backdrop(0,worldTheme(0).time,width),0,0);
+    for(let j=0;j<27;j++)rect((j*87+Math.floor(tick/3))%width,(j*37+tick)%83,1+j%2,1,'#fff');
+    rect(0,82,width,8,'#f9f9ff');rect(0,90,width,7,'#b9dfff');rect(0,97,width,5,'#83b9e1');
+    disk(x,86,40,3,'#a5bedd');disk(x-62,86,17,2,'#a5bedd');
+    drawMilo(c,x-62,85,success?'ok':failed?'miss':'idle',tick+23);
+    const lift=success?Math.round(14*Math.min(1,t*2.8)):0;
+    rect(x-27,50-lift,54,15+lift,ink);rect(x-25,46-lift,50,6,ink);
+    rect(x-24,51-lift,48,11+lift,lift?'#74424a':'#ac5d3b');
+    rect(x-22,49-lift,44,3,'#ffbe72');
+    for(const dx of [-20,15]){
+      rect(x+dx,49-lift,5,13,gold);
+      rect(x+dx,50-lift,4,3,light);
+    }
+    if(lift)rect(x-22,54-lift,44,8+lift,'#4d2939');
+    const bounce=failed&&t<1?Math.abs(Math.sin(Math.max(0,t-.5)*Math.PI*2))*(1-t)*22:0;
+    const fall=success?Math.max(0,t-.36)/.64:failed?Math.min(1,2*t):0;
+    const y=Math.round(20+fall*fall*(success?56:15)-bounce+(answer===undefined?Math.sin(tick*.32)*2:0));
+    disk(x,y,10,10,ink);disk(x,y,8,8,gold);disk(x,y-1,6,6,light);disk(x,y,5,5,'#e98734');
+    rect(x-2,y-4,3,7,light);rect(x+1,y-3,1,6,gold);
+    if(!success)star(x-11,y-6,'#fff');
+    rect(x-28,61,56,24,ink);rect(x-25,64,50,18,'#a95037');
+    rect(x-25,64,50,4,'#e48c42');rect(x-25,77,50,3,'#803942');
+    for(const dx of [-21,15]){
+      rect(x+dx,64,6,18,gold);rect(x+dx,64,5,4,light);rect(x+dx,77,6,4,'#d67b33');
+    }
+    rect(x-7,60,14,13,ink);rect(x-5,62,10,9,gold);
+    rect(x-2,64,4,5,ink);
+    if(success&&t>.83)for(let j=0;j<4;j++)star(x+(j%2?1:-1)*(13+5*j),38+(tick+j*13)%20,light);
+  });
+}
+
+// A small mountain station, with the door driven by the learner's condition.
+export function animateDoor(canvas,open){
+  const ctx=canvas.getContext('2d');
+  const {rect,star}=pen(ctx);
+  const ink='#25243e';
+  let lastTick=-1;
+  return playScene(canvas,(ms,still,resized)=>{
+    const tick=Math.floor(ms/100);
+    if(!resized&&tick===lastTick)return;
+    lastTick=tick;
+    const width=canvas.width,x=Math.round(width*.62);
+    ctx.drawImage(backdrop(1,worldTheme(1).time,width),0,0);
+    rect(0,87,width,3,'#fef9f4');
+    rect(x-28,36,56,52,ink);rect(x-24,39,48,47,'#775269');
+    for(let y=43;y<=81;y+=8){
+      rect(x-24,y,48,2,'#4c405b');
+      rect(x-20,y-4,3,4,'#a87265');rect(x+18,y-4,3,4,'#a87265');
+    }
+    rect(x-17,43,34,45,ink);
+    rect(x-14,46,28,39,'#ffce78');rect(x-12,54,24,30,'#fff3bb');
+    const rise=open?Math.round(39*Math.min(1,still?1:ms/480)):0;
+    ctx.save();ctx.beginPath();ctx.rect(x-15,44,30,43);ctx.clip();
+    rect(x-15,45-rise,30,42,ink);
+    for(let i=0;i<5;i++){
+      rect(x-13,46+i*8-rise,26,6,'#477086');
+      rect(x-13,46+i*8-rise,26,2,'#96adc0');
+    }
+    ctx.restore();
+    rect(x-33,32,66,7,ink);rect(x-32,31,64,4,'#91acd3');rect(x-30,29,60,4,'#fff8ec');
+    rect(x-8,22,16,16,ink);rect(x-6,24,12,11,'#b18356');
+    rect(x-4,25,8,8,open?'#8ff6ab':'#fa7568');rect(x-3,26,4,2,'#fff5cc');
+    const position=x-59+Math.round(33*rise/39);
+    drawMilo(ctx,position,87,open?'ok':'idle',tick+17);
+    if(open)star(x+4,60+Math.round(3*Math.sin(tick/2)),'#fff');
+    for(let i=0;i<19;i++)rect((i*77+Math.floor(tick/4))%width,(i*53+tick)%86,2,1,'#fffaf2');
+  });
+}
+
+// Render a collectible at its native pixel grid, including its empty socket.
+export function jewel(earned){
+  const canvas=document.createElement('canvas');
+  canvas.width=16;canvas.height=18;canvas.className='jewel';
+  canvas.setAttribute('aria-hidden','true');
+  const {rect}=pen(canvas.getContext('2d'));
+  const palette=earned?['#19454c','#9df9db','#2bc7aa','#168882']:['#a88c71','#fff6e2','#f1dfbf','#dcc5a9'];
+  for(let y=0;y<18;y++){
+    const half=Math.min(y+1,18-y,7);
+    rect(8-half,y,half*2,1,palette[0]);
+    if(half<3)continue;
+    rect(9-half,y,half-1,1,palette[y<9?1:2]);
+    rect(8,y,half-1,1,palette[y<9?2:3]);
+  }
+  if(earned)rect(5,5,2,3,'#fff');
+  return canvas;
+}
+
+export function mountainWindow(canvas){
+  const ctx=canvas.getContext('2d');
+  const sky=backdrop(1,'night',canvas.width);
+  ctx.drawImage(sky,0,0,canvas.width,84,0,0,canvas.width,canvas.height);
+  const p=pen(ctx);
+  for(let i=0;i<canvas.width;i+=9){
+    const h=Math.round((8+16*(1+Math.cos(i/31)))+i%13);
+    tree(p,i,canvas.height+3,h,'#222c50','#6279a8');
+  }
 }

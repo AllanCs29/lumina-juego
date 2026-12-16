@@ -1,9 +1,11 @@
-import {languages,printLine} from './engine.js?v=1.5.0';
-import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.5.0';
-import {orders,trailResult} from './foundations.js?v=1.5.0';
-import {animate,animateTrail,worldTheme} from './art.js?v=1.5.0';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.5.0';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.5.0';
+import {doorExercise} from './puerta.js?v=1.6.0';
+import {doorValues} from './pruebas.js?v=1.6.0';
+import {languages,printLine} from './engine.js?v=1.6.0';
+import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.6.0';
+import {orders,trailResult} from './foundations.js?v=1.6.0';
+import {jewel,animate,animateTrail,worldTheme} from './art.js?v=1.6.0';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.6.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.6.0';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';
@@ -11,7 +13,8 @@ function world(stage,unit,q,d){
   canvas.setAttribute('aria-label','Milo en '+worldTheme(unit.theme).label);
   const speech=el('output','speech');speech.setAttribute('aria-live','polite');
   let text='…';
-  if(q.kind==='predict'&&!d.choice)text='?';
+  if(q.kind==='message')text=d.result?.ok?display(resultAt(q,d).value,q.lang):'…';
+  else if(q.kind==='predict'&&(!d.choice||(!d.result?.ok&&d.attempts<2)))text='?';
   else if(q.kind==='build'&&!q.cases)text=q.flow&&d.result?.ok?(q.loopFlow?'Plan listo':String(2*q.flowValue)):'…';
   else if((q.kind==='piece'&&d.choice)||q.kind==='predict'||q.kind==='build'&&d.picks.length){
     const r=resultAt(q,d,d.result?.caseAt||0);
@@ -23,7 +26,9 @@ function world(stage,unit,q,d){
   return ()=>animate(canvas,unit.theme,face);
 }
 function taskLabel(q,unit){
-  if(q.kind==='predict')return q.code.includes('return ')?'Predice el valor que devuelve':'Predice lo que verás';
+  if(q.kind==='message')return 'Ejecuta una orden';
+  if(q.kind==='probe')return 'Prueba y repara';
+  if(q.kind==='predict')return q.code.includes('return ')?'Predice el valor':'Predice la salida';
   if(q.kind==='piece')return q.lang==='pseudo'?'Completa la instrucción':'Completa el código';
   if(q.kind==='write')return q.lang==='pseudo'?'Escribe en pseudocódigo':q.fn?'Escribe la función':'Escribe el código';
   if(q.kind==='build')return q.flow?'Construye el diagrama':q.trail||q.git?'Ordena los pasos':'Ordena las instrucciones';
@@ -231,8 +236,8 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
   const section=el('section','screen lesson-page');
   section.dataset.kind=q.kind;
   section.classList.toggle('solved',locked);
-  const bar=progress((item.again?'Repaso · ':'')+taskLabel(q,unit),s.at+1,s.items.length,s.at+Number(locked));
-  if(!locked)bar.append(action('Repasar','text-button','book',review,'review-base'));
+  const bar=progress(item.again?'Repaso':taskLabel(q,unit),s.at+1,s.items.length,s.at+Number(locked));
+  if(!locked&&d.attempts<2)bar.append(action('Repasar','text-button','book',review,'review-base'));
   section.append(bar);
   const body=pages(section,'lesson-body'),top=el('div','lesson-heading');
   const title=el('h1','',q.prompt);title.id='task-title';
@@ -262,7 +267,38 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
   const context=q.cases?.[d.result?.caseAt||0]?.[0]||q.input||{};
   const input=describeInput(context,q.lang);
   if(input)body.append(el('div','input-line','Entrada · '+input));
-  if(q.kind==='trail'||q.kind==='trailPlan'){
+  const foot=el('div','lesson-footer');
+  if(q.kind==='probe'){
+    launch=doorExercise({q,d,body,foot,heading:top,title,click,refresh,judge});
+  }else if(q.kind==='message'){
+    const picture=el('div','scene-wrap');
+    launch=world(picture,unit,q,d);
+    const source=el('div','code-panel');
+    const updateSource=()=>source.replaceChildren(highlight(d.text.trim()?program(q,d):'MOSTRAR "…"'));
+    updateSource();
+    body.append(picture,source);
+    if(!locked){
+      const label=el('label','message-label','¿Qué dirá Milo?');
+      const field=el('input','message-field');
+      field.id='first-message';field.maxLength=28;field.value=d.text;
+      field.placeholder='Por ejemplo, '+q.sample;field.enterKeyHint='go';field.autocomplete='off';
+      const execute=action('Ejecutar mi mensaje','primary','play',()=>{field.blur();judge();},'run-message');
+      execute.disabled=!field.value.trim();
+      field.oninput=()=>{
+        d.text=field.value;edit();updateSource();
+        execute.disabled=!field.value.trim();
+      };
+      field.onkeydown=event=>{
+        if(event.key==='Enter'&&!event.isComposing){event.preventDefault();execute.click();}
+      };
+      label.append(field);body.append(label);
+      foot.append(execute);
+    }else{
+      const example=el('div','message-source');
+      example.append(el('small','','La misma orden en '+languages[state.lang]),highlight(printLine(JSON.stringify(d.text.trim()),state.lang)));
+      body.append(example);
+    }
+  }else if(q.kind==='trail'||q.kind==='trailPlan'){
     launch=putTrail(working,q,d);
     const bank=el('div','word-bank trail-controls');
     if(q.kind==='trail'){
@@ -438,11 +474,11 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
     tip.append(action('¿Cómo se escribe en cada lenguaje?','text-button','code',()=>introductoryExample(state.lang,changeLang),'languages'));
     working.append(tip);
   }
-  const foot=el('div','lesson-footer');
-  const ice=unit.id==='pasos'&&locked;
+  const ice=unit.id==='pasos'&&q.kind!=='message'&&locked;
   const canTrace=q.kind==='write'||q.kind==='predict'&&d.choice||q.kind==='piece'&&d.choice||q.kind==='build'&&q.cases&&d.picks.length;
-  if(canTrace||ice){
-    const inspect=ice?()=>explainTrail(q,d):()=>explainProgram(program(q,d),q.lang,q.cases||[[q.input||{},[]]],!!q.fn||!!q.code?.includes('return '),d.result?.caseAt||0);
+  if(canTrace||ice||locked&&['message','probe'].includes(q.kind)){
+    const cases=q.kind==='probe'?doorValues(q.limit).map(fichas=>[{fichas},[]]):q.cases||[[q.input||{},[]]];
+    const inspect=ice?()=>explainTrail(q,d):()=>explainProgram(program(q,d),q.lang,cases,!!q.fn||!!q.code?.includes('return '),d.result?.caseAt||0);
     const pair=locked||q.kind==='write'&&!more.children.length;
     if(pair)foot.classList.add('paired');
     (pair?foot:more).append(action('Paso a paso',pair?'secondary':'text-button','trace',inspect,'trace'));
@@ -452,15 +488,17 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
   if(!locked&&d.hint)body.append(el('p','tip','Milo · '+q.hint));
   if(d.result){
     const box=el('div','response '+(locked?'correct':'incorrect'));box.id='feedback';box.setAttribute('role','status');
-    const lead=el('div','response-title');lead.append(icon(locked?'check':'idea'),el('strong','',locked?(s.at===0?'¡Lo lograste!':'¡Bien hecho!'):'Inténtalo de nuevo'));
-    if(locked&&d.result.award)lead.append(el('b','xp-gain','+10 XP'));
+    const lead=el('div','response-title');
+    if(d.result.goalReached)lead.append(jewel(true),el('strong','','¡Meta diaria cumplida!'));
+    else lead.append(icon(locked?'check':'idea'),el('strong','',locked?(s.at===0?'¡Lo lograste!':'¡Bien hecho!'):'Inténtalo de nuevo'));
+    if(locked&&d.result.award)lead.append(el('b','xp-gain','+'+d.result.award+' XP'));
     box.append(lead,el('p','',d.result.message));
     if(!locked&&d.attempts>=2)box.append(btn('Repasar «'+basis+'»','text-button',review,'suggested-review'));
     if(d.result.context)box.append(el('small','',d.result.context));
-    if(d.result.retry)box.append(el('small','','Lo practicarás con otro ejemplo antes de cerrar la lección.'));
+    if(d.result.retry)box.append(el('small','','Al final probarás otro ejemplo.'));
     section.append(box);
   }
-  if(locked)foot.append(primary(s.at+1===s.items.length?'Terminar':'Continuar',()=>{
+  if(locked)foot.append(primary(s.at+1===s.items.length?(s.single?'Terminar repaso':'Terminar'):'Continuar',()=>{
     advance(state);click(state.page==='summary'?'finish':'tap');persist();turnPage(render);
   }));
   else if(q.kind==='write'||q.kind==='webcode')foot.append(action(foot.children.length?'Probar':q.lang==='pseudo'?'Probar mi plan':'Probar mi código','primary','play',()=>{document.activeElement?.blur();judge();},'run'));
