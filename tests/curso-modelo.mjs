@@ -12,6 +12,28 @@ import {units,byId,lesson,unlocked,nextUnit,exerciseCount} from '../app/route.js
 import {KEY,empty,restore,save,active,advance,check,newDraft,start,submit,resultAt,display,searchState} from '../app/play.js';
 import {readCsv,report,exportProject,csvExample} from '../app/projects.js';
 
+import {exampleFor,runExample} from '../app/ejemplos.js';
+
+const examples={
+  'pasos.4':[['Listo']], 'entradas.0':[[],['Luz']], 'entradas.2':[[],[7]],
+  'decidir.1':[['Espera'],['Pasa']], 'voz.0':[['Listo']], 'cajas.0':[[],[7]],
+  'rutas.1':[['Juega']], 'funciones.0':[5,10], 'bucle.0':[[2,1]], 'lista.0':[[15],[20]]
+};
+for(const language of ['py','java','cpp']){
+  for(const [key,expected] of Object.entries(examples)){
+    const [id,index]=key.split('.');
+    const {lang}=lesson(id,language)[index];
+    const demo=exampleFor(id,Number(index),lang);
+    const results=demo.steps.map(step=>{
+      const result=runExample(step,lang);
+      assert.ifError(result.error);
+      if(step.box)assert.equal(result.vars[step.box],{nombre:'Luz',puntos:7,vidas:7,fichas:0}[step.box]);
+      return result.value;
+    });
+    assert.deepEqual(results,expected,key+' · '+language);
+  }
+}
+
 const paths=[
  ['right','down','down','right'],
  ['up','up','right','right'],

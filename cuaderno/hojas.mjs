@@ -1,4 +1,4 @@
-import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.6.1';
+import {answerText, bridgeRule, bridgeLoads, checks, gate, harborTest, languages, operators, snippet} from './logica.mjs?v=1.7.0';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
@@ -35,7 +35,7 @@ export function prediction(s) {
   if(!p.pick) return page('¿Baja el puente?',rule(bridgeRule)+meter+'<p>Lee <code>&gt;=</code> como «al menos». Toca el sello que indica qué hará el puente.</p>',stamps('predict'),'predict');
   const real=gate(bridgeRule,p.load), ok=p.pick===real;
   const why={1:'Una batería queda por debajo del mínimo de dos. La señal sigue roja.',2:'Dos baterías alcanzan el mínimo de dos. La señal se pone verde.',3:'Tres baterías superan el mínimo de dos. La señal se pone verde.'};
-  return page('¿Baja el puente?',rule(bridgeRule)+'<p class="receipt">'+count(p.load)+' · Tu sello <b>'+answerText[p.pick]+'</b></p>'+note(real==='down'?'El puente baja.':'El puente espera.',why[p.load],ok),button(ok?'Siguiente reto':'Probar otra carga',ok?'next':'retry-load'),'prediction-result');
+  return page('¿Baja el puente?',rule(bridgeRule)+'<p class="receipt">'+count(p.load)+' · Tu elección <b>'+answerText[p.pick]+'</b></p>'+note(real==='down'?'El puente baja.':'El puente espera.',why[p.load],ok),button(ok?'Siguiente reto':'Probar otra carga',ok?'next':'retry-load'),'prediction-result');
 }
 
 export function repair(s, progress=null) {
@@ -46,13 +46,13 @@ export function repair(s, progress=null) {
       return page('Ensayo del puente',rule('carga > 2')+note('Con '+count(r.last)+', el puente '+verb+'.','Esta carga cumple el pedido. Prueba justo el mínimo de dos.'),button('Probar otra carga','retry-probe'),'probe-result');
     }
     return page('Encuentra el fallo','<p>El puente debe bajar con <strong>2 baterías o más</strong>. La regla de ayer usa <code>&gt;</code>, que significa «más de».</p>'+rule('carga > 2')+
-      '<div><p class="choice-label">Baterías para la prueba</p>'+loads('select-load',r.load,'Baterías para la prueba')+'</div>',button('Ensayar con '+count(r.load),'test-load'),'probe');
+      '<div><p class="choice-label">Baterías para la prueba</p>'+loads('select-load',r.load,'Baterías para la prueba')+'</div>',button('Probar con '+count(r.load),'test-load'),'probe');
   }
   const cond='carga '+r.op+' 2';
   if(!r.report && progress===null) {
     const labels={'>':'más de','>=':'al menos','==':'igual a'};
     const signs=operators.map(op=>button('<code>'+esc(op)+'</code><small>'+labels[op]+'</small>','operator',op,'token',false,pressed(op===r.op))).join('');
-    return page('Repara la regla','<p>Con exactamente 2, el puente se quedó arriba. Elige un signo que acepte el mínimo.</p>'+rule(cond)+'<div class="tokens" role="group" aria-label="Signo de la regla">'+signs+'</div>',button('Ensayar la regla','prove'),'repair');
+    return page('Repara la regla','<p>Con exactamente 2, el puente se quedó arriba. Elige el signo que acepte 2 baterías y también cantidades mayores.</p>'+rule(cond)+'<div class="tokens" role="group" aria-label="Signo de la regla">'+signs+'</div>',button('Probar la regla','prove'),'repair');
   }
   const rows=checks(cond,bridgeLoads,n=>n>=2);
   const head='<p class="receipt">Tu regla · <code>'+esc(cond)+'</code></p>';
@@ -65,7 +65,7 @@ export function repair(s, progress=null) {
 
 function diagram(d, walked) {
   const branches=[['yes','Sí'],['no','No']].map(([branch,label])=>{
-    const name=answerText[d[branch]]??'Estampar aquí';
+    const name=answerText[d[branch]]??'Elegir acción';
     return '<div class="route '+(walked===branch?'walked':'')+'"><span class="branch">'+label+'</span>'+button(name,'branch',branch,'',false,'aria-label="Rama '+label+', '+name+'" '+pressed(!walked&&d.target===branch))+'</div>';
   });
   return '<div class="diagram" data-path="'+(walked||'')+'" role="group" aria-label="Diagrama de la decisión"><div class="decision"><code>carga &gt;= 2</code></div><div class="routes">'+branches.join('')+'</div></div>';
@@ -73,7 +73,7 @@ function diagram(d, walked) {
 export function flow(s) {
   const d=s.flow, rows=checks(bridgeRule,bridgeLoads,n=>n>=2,d);
   if(!d.report) {
-    const prompt='<p>El rombo pregunta si la carga llega a 2. Estampa una acción en la rama <b>'+(d.target==='yes'?'Sí':'No')+'</b>.</p>';
+    const prompt='<p>¿Hay 2 baterías o más? Toca la acción de abajo que corresponde a la respuesta <b>'+(d.target==='yes'?'Sí':'No')+'</b>.</p>';
     return page('Completa el diagrama',prompt+diagram(d,null)+stamps('place',true),button('Recorrer mi diagrama','walk','','primary',!d.yes||!d.no),'flow');
   }
   const mismatch=rows.find(row=>!row.pass);

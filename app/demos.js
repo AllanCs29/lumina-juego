@@ -1,7 +1,7 @@
-import {animate,animateDoor,animateTrail} from './art.js?v=1.6.1';
-import {orders,trailResult} from './foundations.js?v=1.6.1';
-import {el,icon} from './ui.js?v=1.6.1';
-import {run} from './engine.js?v=1.6.1';
+import {animate,animateDoor,animateTrail} from './art.js?v=1.7.0';
+import {orders,trailResult} from './foundations.js?v=1.7.0';
+import {el,icon} from './ui.js?v=1.7.0';
+import {run} from './engine.js?v=1.7.0';
 
 function trail(container,sample){
   const board=el('canvas','scene');

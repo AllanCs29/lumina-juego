@@ -2,11 +2,11 @@
 export const guias = {
   pasos: {
     title:'¿Para qué sirve la lógica?',
-    goal:'Usamos la lógica para saber qué pasará y por qué. Aquí importa el orden de las acciones.',
-    rule:'Milo solo puede recoger el cristal si está en la misma casilla.',
+    goal:'La lógica te ayuda a pensar qué pasará y por qué. Prueba dos formas de recoger el mismo cristal.',
+    rule:'Milo tiene que estar junto al cristal, en su misma casilla.',
     cases:[
-      ['Recoger primero','Recoger → acercarse','Milo se detuvo en el primer paso. El cristal está en otra casilla.'],
-      ['Acercarse primero','Acercarse → recoger','Tiene el cristal. La primera orden hizo posible la segunda.']
+      ['Recoger y acercarse','Recoger → acercarse','Milo se detuvo en el primer paso. El cristal está en otra casilla.'],
+      ['Acercarse y recoger','Acercarse → recoger','Tiene el cristal. La primera orden hizo posible la segunda.']
     ],
     question:'¿Cómo guardas una moneda en una caja cerrada?',
     options:['Guardar la moneda y luego abrir','Abrir y luego guardar la moneda'],
@@ -14,36 +14,36 @@ export const guias = {
     why:'Abrir hace posible guardar. Un algoritmo es un plan de pasos ordenados para lograr una meta.'
   },
   mensajes: {
-    title:'¿Cómo se escribe un plan?',
-    goal:'El pseudocódigo es un plan escrito en pasos. Empieza con una orden para Milo.',
-    rule:'En Lúmina, MOSTRAR escribe un mensaje en la pantalla. Las comillas marcan dónde empieza y termina el texto.',
+    title:'¿Cuándo usas MOSTRAR?',
+    goal:'En pseudocódigo escribimos los pasos de un programa con palabras sencillas. Cada orden es una instrucción.',
+    rule:'Usa MOSTRAR para que alguien vea un mensaje en pantalla. Prueba el saludo y la despedida.',
     cases:[['Saludar','MOSTRAR "Hola"','En pantalla aparece Hola.'],['Despedirse','MOSTRAR "Adiós"','En pantalla aparece Adiós.']],
-    question:'Quieres que la pantalla diga Sol. ¿Qué instrucción darías?',
-    options:['MOSTRAR "Sol"','MOSTRAR "Luna"','MOSTRAR "MOSTRAR"'],answer:0,
-    hint:'Mira la palabra que queda dentro de las comillas.',why:'MOSTRAR es la acción. Sol es el mensaje que aparece en pantalla.'
+    question:'¿Para cuál de estas tareas usarías MOSTRAR?',
+    options:['Avisar en pantalla que el puente está listo','Mover a Milo una casilla','Recoger el cristal'],answer:0,
+    hint:'¿En cuál de las tres tareas quieres que la persona lea algo?',why:'MOSTRAR "Puente listo" escribe el aviso en pantalla. Para mover a Milo necesitas una orden de movimiento.'
   },
   entradas: {
-    title:'¿Dónde queda el dato?',
-    goal:'Una variable es una caja con nombre. Su contenido puede cambiar.',
-    rule:'La caja se llama nombre. LEER nombre guarda lo que escribes. MOSTRAR nombre enseña su contenido.',
-    cases:[['Escribir Ana','Entrada «Ana» → caja nombre','La caja nombre contiene Ana. En pantalla aparece Ana.'],['Escribir Luis','Entrada «Luis» → caja nombre','La caja sigue llamándose nombre. Ahora contiene Luis.']],
-    question:'Escribes Eva en la misma caja. ¿Qué muestra MOSTRAR nombre?',
-    options:['nombre','Luis','Eva'],answer:2,hint:'La etiqueta se conserva. La última entrada reemplaza el contenido.',why:'LEER acaba de guardar Eva. MOSTRAR usa ese valor.'
+    title:'¿Dónde se guarda un dato?',
+    goal:'Un dato puede ser un nombre o un número. Una variable es como una caja con etiqueta que guarda un dato.',
+    rule:'La caja se llama nombre. LEER guarda lo que alguien escribe. MOSTRAR enseña lo que hay dentro.',
+    cases:[['Probar con Ana','Entrada «Ana» → caja nombre','La caja nombre contiene Ana. En pantalla aparece Ana.'],['Probar con Luis','Entrada «Luis» → caja nombre','La caja sigue llamándose nombre. Ahora contiene Luis.']],
+    question:'¿Qué orden recibe lo que escribe un visitante y lo guarda en la caja nombre?',
+    options:['MOSTRAR nombre','MOSTRAR "nombre"','LEER nombre'],answer:2,hint:'Piensa si quieres recibir una respuesta o enseñar un mensaje.',why:'LEER nombre recibe el dato y lo guarda. Después puedes usar MOSTRAR nombre para verlo.'
   },
   decidir: {
     title:'¿Cómo se toma una decisión?',
     goal:'Una condición es una pregunta de sí o no. La respuesta decide qué acción ejecutar.',
-    rule:'SI tienes al menos dos llaves, la puerta abre. SINO, espera. ¿Cuántas vas a usar?',
-    cases:[['Una llave','¿1 llega a 2?','No. Se sigue el camino SINO y la puerta espera.'],['Dos llaves','¿2 llega a 2?','Sí. Se sigue el camino SI y la puerta abre.']],
+    rule:'La puerta se abre con dos llaves o más. Prueba las dos cantidades.',
+    cases:[['Una llave','¿1 llega a 2?','No. Una llave es insuficiente y la puerta sigue cerrada.'],['Dos llaves','¿2 llega a 2?','Sí. Dos llaves alcanzan el mínimo y la puerta se abre.']],
     question:'Otra puerta pide más de dos llaves. Tienes dos. ¿Por qué sigue cerrada?',
-    options:['Porque dos supera el límite','Porque dos iguala el límite y la puerta pide más'],answer:1,
+    options:['Porque basta con dos llaves','Porque dos iguala el límite y hace falta superarlo'],answer:1,
     hint:'Compara «al menos dos» con «más de dos». Solo una de esas reglas acepta justo dos.',why:'Dos es igual a dos. Con la regla «más de dos», tres es la primera cantidad que abre.'
   },
   voz: {
     title:'De una orden a un programa',
     goal:'Un programa es un conjunto de instrucciones que una máquina puede ejecutar.',
-    rule:'Cada orden de salida escribe un mensaje en pantalla. Se ejecutan de arriba abajo.',
-    cases:[['Un mensaje','Mostrar «Hola»','La pantalla dice Hola.'],['Dos mensajes','Mostrar «Hola» → mostrar «Milo»','En pantalla aparece primero Hola y, en la siguiente línea, Milo.']],
+    rule:'Las órdenes de salida muestran información en pantalla, de arriba abajo.',
+    cases:[['Un mensaje','Mostrar «Hola»','La pantalla dice Hola.'],['Dos mensajes','Mostrar «Hola» → mostrar «Milo»','Hay dos líneas. Primero aparece Hola y luego Milo.']],
     question:'Quieres que Milo se presente y luego se despida. ¿Qué mostrarías primero?',
     options:['Adiós','Hola, soy Milo'],answer:1,hint:'Imagina lo que leerá una persona de arriba abajo.',why:'La primera instrucción produce la primera línea que ve la persona.'
   },
@@ -81,8 +81,8 @@ export const guias = {
   },
   funciones: {
     title:'¿Para qué sirve una función?',
-    goal:'Una función reúne pasos para usarlos varias veces.',
-    rule:'La función doble recibe un número llamado n. Ese nombre es su parámetro. Calcula n + n y devuelve el resultado a quien la llamó.',
+    goal:'Usa una función cuando quieras repetir un cálculo con distintos datos. Le das un nombre y la llamas cuando la necesitas.',
+    rule:'En doble(n), n representa el número que eliges. Se llama parámetro. La función te devuelve n + n.',
     cases:[['Llamar con 2','doble(2) → 2 + 2','Devuelve 4. Durante esta llamada n vale 2.'],['Llamar con 5','doble(5) → 5 + 5','Devuelve 10. La función es la misma, esta vez n vale 5.']],
     question:'Guardas en una caja el resultado de doble(3). ¿Qué recibe la caja?',
     options:['6','3','La palabra doble'],answer:0,hint:'Sustituye n por tres en las dos posiciones de n + n.',why:'La función devuelve seis. El programa puede guardar ese resultado y usarlo en otra operación.'

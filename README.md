@@ -1,8 +1,10 @@
 # Lúmina · Aprende programando
 
-[**Jugar Lúmina**](https://allancs29.github.io/lumina-juego/jugar.html?v=1.6.1)
+[**Jugar Lúmina**](https://allancs29.github.io/lumina-juego/jugar.html?v=1.7.0)
 
 En **Inicio** toca **Empezar lección**, prueba qué sucede al recoger el cristal antes o después de acercarte y aplica esa idea a una caja cerrada. Cada una de las 22 lecciones de conceptos abre con dos casos y una pregunta. Luego resuelves los ejercicios en orden. En la primera lección escribes y ejecutas tu propio mensaje. En **Elige un camino** decides qué dos entradas probar, predices las ramas de un diagrama y reparas la condición frente a cinco casos. En **Paso a paso** puedes recorrer las instrucciones y sus diagramas. Puedes elegir Python, Java o C++ arriba. Las primeras lecciones de lógica y pseudocódigo son iguales en los tres lenguajes.
+
+Diez ejemplos interactivos introducen las instrucciones con datos distintos a los del reto. Antes de escribir tu primer mensaje, ejecuta `MOSTRAR "Listo"` y compara el código con lo que aparece en pantalla. En **Del dato al resultado** prueba qué sucede en la variable y en la pantalla al leer, guardar y mostrar un valor. **Ejemplo** permite volver a probar la instrucción sin perder tu respuesta. Al elegir entre opciones, puedes cambiar de opinión antes de tocar **Comprobar**.
 
 El menú está abajo, también durante las lecciones. **Inicio** te permite retomar la partida. En **Mapa** puedes recorrer los niveles y ver qué sigue. **Practicar** reúne los retos que te costaron, las lecciones completadas y el Faro Norte. Si ya habías completado las primeras lecciones, aquí puedes probar **Tu primer mensaje** y **Tú pones la prueba**.
 
@@ -41,7 +43,7 @@ Las respuestas y los borradores se guardan en el navegador o la aplicación inst
 
 Milo es un robot farolero. El altavoz de la cabecera activa o silencia los efectos de los pasos, las respuestas y las máquinas.
 
-La versión 1.6.1 usa las partidas anteriores del curso y del cuaderno. Si el teléfono sigue mostrando la pantalla anterior, cierra la app desde el selector de aplicaciones y ábrela otra vez con conexión. La versión aparece al pie de **Ajustes**. Conserva los datos del sitio para mantener tu avance.
+La versión 1.7.0 usa las partidas anteriores del curso y del cuaderno. Si el teléfono sigue mostrando la pantalla anterior, cierra la app desde el selector de aplicaciones y ábrela otra vez con conexión. La versión aparece al pie de **Ajustes**. Conserva los datos del sitio para mantener tu avance.
 
 ## Ejecutar el proyecto
 

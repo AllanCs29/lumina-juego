@@ -1,9 +1,9 @@
-import {guias} from './guias.js?v=1.6.1';
-import {byId} from './route.js?v=1.6.1';
-import {action,btn,el,icon,primary,progress,turnPage} from './ui.js?v=1.6.1';
-import {pages,fitScreen} from '../cuaderno/encuadre.mjs?v=1.6.1';
-import {animateChest} from './art.js?v=1.6.1';
-import {demonstration} from './demos.js?v=1.6.1';
+import {guias} from './guias.js?v=1.7.0';
+import {byId} from './route.js?v=1.7.0';
+import {action,btn,el,icon,primary,progress,turnPage} from './ui.js?v=1.7.0';
+import {pages,fitScreen} from '../cuaderno/encuadre.mjs?v=1.7.0';
+import {animateChest} from './art.js?v=1.7.0';
+import {demonstration} from './demos.js?v=1.7.0';
 
 export function taller(app,id,draft,{persist,click,finish,back}){
   const guide=guias[id], unit=byId(id);
@@ -42,9 +42,9 @@ export function taller(app,id,draft,{persist,click,finish,back}){
           click('step');persist();draw('sample-'+i);
         },'sample-'+i);
         const visited=Boolean(seen&(1<<i));
-        control.prepend(icon(visited?'check':'play'));
+        control.prepend(icon(visited?'undo':'play'));
         control.setAttribute('aria-pressed',String(draft.sample===i));
-        control.setAttribute('aria-label',name+(visited?', probado':''));
+        control.setAttribute('aria-label',name+(visited?', volver a probar':''));
         controls.append(control);
       });
       const lab=el('div','workbench-lab');
@@ -53,7 +53,7 @@ export function taller(app,id,draft,{persist,click,finish,back}){
         if(id==='pasos' && draft.sample===0)result.classList.add('stopped');
         const [,trace,explain]=guide.cases[draft.sample];
         result.append(el('code','',trace),el('p','',explain));
-      }else result.append(icon('idea'),el('p','',id==='pasos'?'Toca cada plan y observa qué le pasa a Milo.':'Prueba ambos casos y compara los resultados.'));
+      }else result.append(icon('idea'),el('p','',id==='pasos'?'Toca los dos planes, uno a la vez. Observa en cuál consigue el cristal.':'Toca los dos botones, uno a la vez, y compara lo que pasa.'));
       lab.append(controls,result);body.append(station,lab);
       const next=primary('Resolver el reto',()=>{
         draft.question=true;persist();click();turnPage(()=>draw('title'));
@@ -70,12 +70,15 @@ export function taller(app,id,draft,{persist,click,finish,back}){
         startScene=()=>animateChest(board,draft.answer);
       }
       const choices=el('div','guide-options');
-      if(guide.options.every(text=>text.length<11))choices.classList.add('short-answers');
+      const selected=draft.pick??draft.answer;
+      choices.setAttribute('role','group');choices.setAttribute('aria-labelledby',title.id);
+      if(guide.options.every(text=>text.length<11) && guide.options.map(s=>s.length).reduce((a,b)=>a+b,0)<=22)choices.classList.add('short-answers');
       guide.options.forEach((label,i)=>{
         const option=btn(label,'option',()=>{
-          draft.answer=i;click(i===guide.answer?'yes':'no');persist();draw('answer-'+i);
+          draft.pick=i;delete draft.answer;click('piece');persist();draw('answer-'+i);
         },'answer-'+i);
-        option.setAttribute('aria-pressed',String(i===draft.answer));
+        option.setAttribute('aria-pressed',String(i===selected));
+        if(i===draft.pick)option.classList.add('selected');
         if(i===draft.answer){
           option.classList.add(i===guide.answer?'right':'wrong');
           option.prepend(icon(i===guide.answer?'check':'x'));
@@ -93,7 +96,14 @@ export function taller(app,id,draft,{persist,click,finish,back}){
       if(solved){
         foot.append(primary(back?back.label:'Empezar los ejercicios',()=>{click();turnPage(finish);},'guide-finish'));
       }else{
-        foot.append(action('Volver al ejemplo','secondary','undo',()=>{draft.question=false;persist();draw('title');},'guide-example'));
+        foot.classList.add('guide-check');
+        const ready=draft.pick!==undefined;
+        const check=action(ready?'Comprobar':draft.answer!==undefined?'Elige otra opción':'Elige una opción','primary',ready?'check':'idea',()=>{
+          draft.answer=draft.pick;delete draft.pick;
+          click(draft.answer===guide.answer?'yes':'no');persist();draw('answer-'+draft.answer);
+        },'check-guide');
+        check.disabled=!ready;
+        foot.append(action('Ver ejemplo','secondary','undo',()=>{draft.question=false;persist();draw('title');},'guide-example'),check);
       }
     }
     if(back&&!solved)foot.append(btn(back.label,'text-button',finish,'guide-return'));

@@ -1,4 +1,4 @@
-const version = '1.6.1';
+const version = '1.7.0';
 const cacheName = 'lumina-app-' + version;
 const versioned = file => file + '?v=' + version;
 const url = file => new URL(file,self.registration.scope).href;
@@ -16,7 +16,7 @@ const resources = [
   home, notebook, versioned('manifest.webmanifest'), versioned('icon.svg'),
   versioned('assets/milo.png'),'assets/nunito.woff2','assets/plex.woff2',
   versioned('app/style.css'),versioned('cuaderno/cuaderno.css'),
-  ...['main','route','ui','play','engine','art','milo','sound','lesson','projects','foundations','guias','taller','repaso','pruebas','puerta','demos']
+  ...['main','route','ui','play','engine','art','milo','sound','lesson','projects','foundations','guias','taller','repaso','pruebas','puerta','demos','ejemplos']
     .map(name=>versioned('app/'+name+'.js')),
   ...['cuaderno','hojas','encuadre','logica'].map(name=>versioned('cuaderno/'+name+'.mjs')),
   ...['insignia.png','muelle.webp','papel.webp','portada.webp','puente-libre.webp','puente.webp',

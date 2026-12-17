@@ -49,44 +49,44 @@ export function foundations(id,seed=0){
       select('trail','Lleva a Milo al cristal','Una instrucción es una orden concreta. Toca una dirección y Milo se moverá una casilla.','',[direction,opposite],'Mira en qué lado está el cristal y elige la flecha que apunta hacia él.',{
         mode:'walk',start:1,goal:1+offset,explain:'Diste una instrucción y viste el resultado. Cada flecha mueve a Milo una casilla.'
       }),
-      select('trail','¿En qué casilla termina?','Sigue las dos flechas desde la casilla de Milo. Elige dónde terminará.',direction+'   ·   '+direction,[place[goal],place[1],place[start]],'Sigue las dos flechas con el dedo, una por una.',{
+      select('trail','¿En qué casilla termina?','Milo empieza en '+place[start]+'. Sigue las dos flechas en orden. Elige la letra de la última casilla.',direction+'   ·   '+direction,[place[goal],place[1],place[start]],'Sigue las dos flechas con el dedo, una por una.',{
         mode:'guess',start,goal,plan:[direction,direction],explain:'Salió de '+place[start]+', pasó por B y llegó a '+place[goal]+'. Seguiste las órdenes en el mismo orden en que se ejecutan.'
       }),
-      build('Primero llega, luego recoge','Milo solo puede recoger el cristal si está encima de él. Toca las dos órdenes en el orden que debería seguir.',[direction,'Recoger'],'Primero mueve a Milo hacia la '+side+'. Después ya podrá recoger el cristal.',{
+      build('Primero llega, luego recoge','Toca primero la acción que acerca a Milo al cristal. Después toca la acción para recogerlo.',[direction,'Recoger'],'Primero mueve a Milo hacia la '+side+'. Después ya podrá recoger el cristal.',{
         trail:true,start:1,goal:1+offset,explain:'Cambiar el orden cambia lo que ocurre. Un algoritmo es una serie de pasos para resolver un problema.'
       }),
-      kind('trailPlan','Escribe un plan de tres pasos','Toca una orden por cada paso. Puedes repetirla. Llega hasta el cristal y recógelo.','Avanza dos veces hacia la '+side+' y recoge el cristal al final.',{
+      kind('trailPlan','Arma un plan de tres pasos','Toca tres botones para llegar al cristal y recogerlo. Puedes pulsar el mismo botón varias veces.','Avanza dos veces hacia la '+side+' y recoge el cristal al final.',{
         start,goal,steps:3,plan:[direction,direction,'Recoger'],explain:'Tu plan de tres pasos funciona. Ahora dale una orden con palabras.'
       }),
-      kind('message','Tu primer mensaje','Un programa sigue instrucciones. Escribe tu mensaje y mira cómo se forma la orden MOSTRAR. Ejecútala para que Milo hable.','Escribe solo lo que quieras que diga Milo. El juego añade la orden MOSTRAR y las comillas.',{
+      kind('message','Tu primer mensaje','Escribe solo lo que quieres que diga Milo. La app añade MOSTRAR y las comillas. Toca «Ejecutar mi mensaje» para verlo.','Escribe solo lo que quieras que diga Milo. El juego añade la orden MOSTRAR y las comillas.',{
         sample:['Hola, Milo','Listo','Llegué'][v]
       })
     ];
     case 'mensajes':return [
-      select('piece','Haz que Milo diga «'+word+'»','El pseudocódigo es un plan escrito con palabras sencillas. Aquí usamos MOSTRAR para enseñar un mensaje. Completa la orden.','MOSTRAR §',['"'+word+'"','"'+second+'"','"Hola"'],'Busca el mensaje del reto dentro de las comillas.',{
+      select('piece','Haz que Milo diga «'+word+'»','Elige la pieza que va después de MOSTRAR. Como estás escribiendo la orden, el mensaje lleva comillas.','MOSTRAR §',['"'+word+'"','"'+second+'"','"Hola"'],'Busca el mensaje del reto dentro de las comillas.',{
         cases:output(word),explain:'MOSTRAR es la acción. Las comillas marcan dónde empieza y termina el texto. Milo dice lo que hay dentro.'
       }),
-      select('predict','¿Qué aparecerá en pantalla?','Esta vez elige lo que verás. Las comillas se usan al escribir la orden. Solo aparece el texto que encierran.','MOSTRAR "'+second+'"',[second,'"'+second+'"','MOSTRAR'],'Lee las letras que están entre las comillas.',{
+      select('predict','¿Qué aparecerá en pantalla?','Lee la orden de abajo. Elige exactamente lo que se verá en el globo de Milo cuando la ejecute.','MOSTRAR "'+second+'"',[second,'"'+second+'"','MOSTRAR'],'Lee las letras que están entre las comillas.',{
         examplePair:['MOSTRAR "Eco"','Eco'],quoteDemo:true
       }),
-      build('Muestra dos mensajes','Un programa lee las instrucciones de arriba abajo. Ordena las piezas para que Milo diga primero «'+second+'» y después «'+word+'».',['MOSTRAR "'+second+'"','MOSTRAR "'+word+'"'],'Pon arriba la orden que debe ejecutarse primero.',{
+      build('Muestra dos mensajes','Toca las dos instrucciones en el orden en que deben ejecutarse. Milo debe decir primero «'+second+'» y después «'+word+'».',['MOSTRAR "'+second+'"','MOSTRAR "'+word+'"'],'Pon arriba la orden que debe ejecutarse primero.',{
         cases:output(second,word),explain:'Las dos órdenes son válidas. Su posición determina qué mensaje aparece primero.'
       }),
-      write('Dale tu propia orden a Milo','Escribe una línea de pseudocódigo para que Milo diga «'+name+'». Aquí escribes la instrucción completa, con sus comillas.','MOSTRAR "'+name+'"',output(name),'Empieza con MOSTRAR, deja un espacio y escribe el nombre entre comillas dobles.',{
+      write('Escribe la orden completa','Escribe una línea de pseudocódigo para que Milo diga «'+name+'». Toca MOSTRAR y luego «Añadir comillas». Escribe el nombre dentro.','MOSTRAR "'+name+'"',output(name),'Empieza con MOSTRAR, deja un espacio y escribe el nombre entre comillas dobles.',{
         lines:2,example:'MOSTRAR "Milo"',explain:'Tu instrucción funcionó. El texto de la orden y lo que se ve en pantalla son dos cosas distintas.'
       })
     ];
     case 'entradas':return [
-      select('predict','¿Qué guardó la caja?','Imagina una variable como una caja con nombre. LEER toma el dato de entrada y lo guarda. MOSTRAR abre la caja y enseña su contenido.','LEER nombre\nMOSTRAR nombre',[name,'nombre','LEER'],'El dato está en la tarjeta de entrada. nombre es la etiqueta de la caja.',{
+      select('predict','¿Qué nombre se verá en pantalla?','LEER guarda la respuesta en la caja llamada nombre. ¿Qué mostrará la segunda línea?','LEER nombre\nMOSTRAR nombre',[name,'nombre','LEER'],'El dato está en la tarjeta de entrada. nombre es la etiqueta de la caja.',{
         input:{nombre:name},box:'nombre',explain:'La caja se llama nombre y contiene '+name+'. Sin comillas se usa el contenido de la caja.'
       }),
-      select('piece','Usa el nombre de cada visitante','Ahora completa la orden. El nombre puede cambiar. Usa la caja para saludar a cualquier persona.','LEER nombre\nMOSTRAR §',['nombre','"nombre"','"'+name+'"'],'Sin comillas buscas el contenido de la caja. Con comillas repites siempre las mismas letras.',{
+      select('piece','Muestra el nombre de cada visitante','Hoy alguien escribe '+name+'. Mañana será otra persona. Elige la pieza que muestra lo que escribió cada una.','LEER nombre\nMOSTRAR §',['nombre','"nombre"','"'+name+'"'],'Sin comillas buscas el contenido de la caja. Con comillas repites siempre las mismas letras.',{
         cases:[name,'Milo','Lía'].map(nombre=>[{nombre},[nombre]]),box:'nombre',explain:'Usaste la caja. Por eso la misma orden funciona con tres nombres diferentes.'
       }),
-      select('predict','¿Cuántos puntos quedan?','GUARDAR calcula lo que hay antes de EN y lo deja en la caja indicada. Sigue las tres líneas de arriba abajo.','LEER puntos\nGUARDAR puntos + '+k+' EN puntos\nMOSTRAR puntos',[String(n+k),String(n),String(k)],'Empieza con '+n+' y añade '+k+'. La caja conserva el resultado.',{
+      select('predict','¿Cuántos puntos quedan?','La caja empieza con '+n+' puntos. Sigue las tres líneas. ¿Qué número mostrará la última?','LEER puntos\nGUARDAR puntos + '+k+' EN puntos\nMOSTRAR puntos',[String(n+k),String(n),String(k)],'Empieza con '+n+' y añade '+k+'. La caja conserva el resultado.',{
         input:{puntos:n},box:'puntos',explain:'La caja empezó con '+n+'. Al añadir '+k+' quedó con '+(n+k)+'. MOSTRAR enseña el valor actualizado.'
       }),
-      build('Dibuja el recorrido del dato','Ordena el diagrama para recibir los puntos, sumar '+k+' y mostrar el nuevo total. Las figuras azules leen o muestran datos. El rectángulo hace el cálculo.',['LEER puntos','GUARDAR puntos + '+k+' EN puntos','MOSTRAR puntos'],'Necesitas tener los puntos antes de modificarlos. Muestra el total al final.',{
+      build('Ordena el diagrama de puntos','Ordena el diagrama para recibir los puntos, sumar '+k+' y mostrar el nuevo total. Coloca las tres instrucciones entre Inicio y Fin.',['LEER puntos','GUARDAR puntos + '+k+' EN puntos','MOSTRAR puntos'],'Necesitas tener los puntos antes de modificarlos. Muestra el total al final.',{
         flow:true,cases:math([n,0,8]),explain:'Tu diagrama funciona con distintas entradas. Sigue «Paso a paso» para ver cómo cambia la caja.'
       })
     ];
@@ -94,13 +94,13 @@ export function foundations(id,seed=0){
       select('choose','¿Se cumple la regla?','Milo necesita al menos '+fee+' '+key+'. «Al menos» significa que tener justo esa cantidad también sirve. ¿Alcanza?','Milo tiene '+fee+' '+key+'.',['Sí','No'],'Prueba la cantidad exacta que pide la regla.',{
         explain:'Sí. Al menos '+fee+' significa '+fee+' o más. Aquí escribimos «mayor o igual que» con >=.'
       }),
-      select('predict','Sigue el camino de Milo','SI hace una pregunta. Cuando se cumple, sigue el primer camino. Si falla, sigue el de SINO. El signo >= significa «mayor o igual que».','LEER '+key+'\n'+branch(key+' >= '+fee),[otherwise,action,'Ambos'],'Compara '+(fee-1)+' con '+fee+'. Solo se ejecuta uno de los dos caminos.',{
+      select('predict','Sigue el camino de Milo','El programa recibe la cantidad que ves en Entrada. Comprueba si llega al mínimo. ¿Qué mensaje aparece?','LEER '+key+'\n'+branch(key+' >= '+fee),[otherwise,action,'Ambos'],'Compara '+(fee-1)+' con '+fee+'. Solo se ejecuta uno de los dos caminos.',{
         input:{[key]:fee-1},explain:'Falta una unidad para llegar a '+fee+'. Se ejecutó la orden que está debajo de SINO.'
       }),
-      select('piece','Incluye la cantidad exacta','Completa la pregunta. Con '+fee+' '+key+' o más, Milo debe mostrar «'+action+'». Con menos, debe mostrar «'+otherwise+'».','LEER '+key+'\n'+branch(key+' § '+fee),['>=','>','<'],'El signo > solo acepta cantidades mayores. Agrega la igualdad para incluir el límite.',{
+      select('piece','Elige el signo de la condición','Completa la pregunta. Con '+fee+' '+key+' o más, Milo debe mostrar «'+action+'». Con menos, debe mostrar «'+otherwise+'».','LEER '+key+'\n'+branch(key+' § '+fee),['>=','>','<'],'El signo > solo acepta cantidades mayores. Agrega la igualdad para incluir el límite.',{
         cases:readings([fee,fee-1,fee+1]),explain:'La decisión funcionó por debajo del límite, justo en él y por encima.'
       }),
-      write('Repara el plan de Milo','El plan muestra los mensajes al revés. Corrige las dos líneas MOSTRAR. Con '+fee+' '+key+' o más debe decir «'+action+'». Con menos, «'+otherwise+'».','LEER '+key+'\n'+branch(key+' >= '+fee),readings([fee-1,fee,fee+2,0]),'La primera orden MOSTRAR se ejecuta si hay suficientes '+key+'. La segunda corresponde a SINO.',{
+      write('Corrige los mensajes de Milo','El plan muestra los mensajes al revés. Corrige las dos líneas MOSTRAR. Con '+fee+' '+key+' o más debe decir «'+action+'». Con menos, «'+otherwise+'».','LEER '+key+'\n'+branch(key+' >= '+fee),readings([fee-1,fee,fee+2,0]),'La primera orden MOSTRAR se ejecuta si hay suficientes '+key+'. La segunda corresponde a SINO.',{
         initial:'LEER '+key+'\n'+branch(key+' >= '+fee,otherwise,action),lines:7,explain:'Reparaste las dos ramas. Ahora te toca elegir con qué datos probar una regla.'
       }),
       kind('probe','Tú pones la prueba','La puerta debe abrir con '+(10+v)+' fichas o más. La máquina exige más de '+(10+v)+'. Busca el caso donde se equivoca.','El signo > solo acepta una cantidad mayor. Prueba el mínimo exacto y compáralo con otra cantidad.',{

@@ -1,4 +1,4 @@
-import {run} from './engine.js?v=1.6.1';
+import {run} from './engine.js?v=1.7.0';
 
 export function doorPlan(limit,sign) {
   return 'LEER fichas\nSI fichas '+sign+' '+limit+' ENTONCES\n  MOSTRAR "Abre"\nSINO\n  MOSTRAR "Espera"\nFIN SI';

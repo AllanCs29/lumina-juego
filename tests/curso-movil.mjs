@@ -113,10 +113,10 @@ async function solve(q,s,item){
   if(first&&i===0){
     await tap('languages');await press($('[data-language="cpp"]'));
     assert.equal(await $('#language').inputValue(),'cpp');await $('#language').selectOption('java');
-    await press(await pick('choice',q.choices[1]));
+    await press(await pick('choice',q.choices[1]));await tap('check-answer');
     assert.equal(await $('.speech').innerText(),'Adiós');
     assert.equal(await action('hint').count(),0);
-    await press(await pick('choice',q.choices[2]));await tap('hint');await $('.tip').waitFor();await shot('pista');
+    await press(await pick('choice',q.choices[2]));await tap('check-answer');await tap('hint');await $('.tip').waitFor();await shot('pista');
     await page.reload({waitUntil:'domcontentloaded'});await $('.tip').waitFor();assert.equal(await $('.speech').innerText(),'Gracias');
     const beforeReview=await current();
     await tap('suggested-review');await playGuide('voz');
@@ -151,7 +151,7 @@ async function solve(q,s,item){
     assert.equal(await action('trace').count(),0);
     await shot('ejemplo-'+s.id);
     if(!item.again){
-      await press(await pick('choice',q.choices[1]));
+      await press(await pick('choice',q.choices[1]));await tap('check-answer');
       assert.match(await $('#feedback').innerText(),/comillas/);
     }
   }
@@ -190,7 +190,20 @@ async function solve(q,s,item){
     assert.equal(await $('.case-select option').count(),5);
     await tap('close');
   }else if(q.choices){
+    if(s.id==='entradas'&&i===0&&!item.again){
+      const prev=await current();
+      await press(await pick('choice','nombre'));await page.reload();
+      assert.equal(await (await pick('choice','nombre')).getAttribute('aria-pressed'),'true');
+      assert.equal(await $('#feedback').count(),0);
+      await tap('revisit-example');await playExample();
+      assert.equal((await current()).xp,prev.xp);
+      assert.equal((await current()).sessions[prev.key].attempts,s.attempts);
+    }
     await press(await pick('choice',q.answer));
+    if(await action('check-answer').count()){
+      assert.equal(await $('#feedback').count(),0);
+      await tap('check-answer');
+    }
     if(['event','content','increment'].includes(q.preview)){
       await $('.test-control').waitFor();await press($('.demo-btn'));assert.equal(await $('.web-card output').innerText(),'1');
     }
@@ -222,6 +235,7 @@ async function solve(q,s,item){
         await shot('piezas');
       }else await press(chip);
     }
+    if(!q.trail)await tap('check-order');
   }else if(q.kind==='write'||q.kind==='webcode'){
     if(first&&i===4){
       await $('#source').fill('System.out.println("Prueba");');
@@ -236,7 +250,11 @@ async function solve(q,s,item){
       await tap('trace-next');await tap('close');
     }
     if(s.id==='mensajes'){
-      await press($('.pseudo-keys .key').first());assert.equal(await $('#source').inputValue(),'MOSTRAR ');
+      const shortcuts=$('.pseudo-keys .key');
+      assert.equal(await shortcuts.count(),2);
+      await press(shortcuts.first());assert.equal(await $('#source').inputValue(),'MOSTRAR ');
+      await press(shortcuts.last());assert.equal(await $('#source').inputValue(),'MOSTRAR ""');
+      assert.equal(await $('#source').evaluate(node=>node.selectionStart),9);
     }
     await $('#source').fill(q.answer);await tap('run');
   }else if(q.kind==='webtest'){
@@ -270,6 +288,27 @@ async function solve(q,s,item){
   if(s.id==='balance'&&q.kind==='write'&&!item.again)assert.equal((await current()).done.balance,undefined);
   await tap('continue');
 }
+async function playExample(){
+  if(!await $('.mini-lesson').count())return;
+  const prev=await current(),title=await $('.mini-lesson h1').textContent();
+  const first=prev.active==='pasos';
+  if(first){assert.match(title,/MOSTRAR/);await shot('antes-de-mostrar');}
+  let runs=0;
+  while(await action('run-example').count()){
+    assert(++runs<=3);
+    await tap('run-example');await overflow();
+    if(first){
+      await page.reload();await action('try-exercise').waitFor();
+      assert.equal(await $('.mini-lesson .speech').innerText(),'Listo');
+      await shot('mostrar');
+    }else if(prev.active==='entradas'&&prev.sessions[prev.key].at===0){
+      assert.deepEqual(await $('.walk-values b').allTextContents(),['Luz',runs===1?'Sin mensaje':'Luz']);
+      if(runs===1)await shot('leer');
+    }
+  }
+  assert.equal((await current()).xp,prev.xp);
+  await tap('try-exercise');
+}
 async function playGuide(id,exerciseReview=false){
   const guide=guias[id];
   assert.equal(await $('#task-title').textContent(),guide.title);
@@ -294,12 +333,13 @@ async function playGuide(id,exerciseReview=false){
   await tap('guide-question');
   if(exerciseReview){
     await tap('answer-'+((guide.answer+1)%guide.options.length));
+    assert.equal(await action('guide-finish').count(),0);await tap('check-guide');
     assert.match(await $('.workshop [role="status"]').innerText(),/de nuevo/);
     await tap('guide-example');
     assert(await action('guide-question').isEnabled());
     await tap('guide-question');
   }
-  await tap('answer-'+guide.answer);
+  await tap('answer-'+guide.answer);await tap('check-guide');
   await tap('guide-finish');
 }
 async function playBridge(){
@@ -334,7 +374,7 @@ async function playBridge(){
   await tap('bridge-review');await tap('sample-0');
   await page.reload();await action('sample-1').waitFor();
   assert.equal(await action('sample-0').getAttribute('aria-pressed'),'true');
-  await tap('sample-1');await tap('guide-question');await tap('answer-'+guias.decidir.answer);await tap('guide-finish');
+  await tap('sample-1');await tap('guide-question');await tap('answer-'+guias.decidir.answer);await tap('check-guide');await tap('guide-finish');
   await tap('retry-harbor');assert.equal(await $('#condition').inputValue(),'carga >= 3');
   await $('#condition').fill('carga > 3');
   await page.reload();assert.equal(await $('#condition').inputValue(),'carga > 3');
@@ -385,6 +425,19 @@ async function checkPhone(){
   });
   assert(dock.gap>=30 && dock.gap<=44 && dock.hit,'Franja bajo las etiquetas del menú: '+JSON.stringify(dock));
   await shortFrame.evaluate(e=>e.remove());
+  // Reproduce the larger installed layout in which the four labels were cut off.
+  const cap=await page.addStyleTag({content:'html:root[data-installed]:not([data-keyboard]){--view-height:calc(100vh + 62px)}'});
+  await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+  await overflow();
+  const navVisible=()=>page.evaluate(()=>[...document.querySelectorAll('.nav-link')].every(tab=>{
+    const icon=tab.querySelector('svg').getBoundingClientRect();
+    const text=document.createRange();text.selectNodeContents(tab.lastChild);
+    const label=text.getBoundingClientRect();
+    return icon.height>0 && icon.bottom<=label.top+3 && label.height>0 &&
+      label.bottom<=visualViewport.height-33 && tab.contains(document.elementFromPoint(label.x+label.width/2,label.y+label.height/2));
+  }));
+  assert(await navVisible(),'Deben verse los cuatro iconos y sus etiquetas');
+  await shot('menu-instalado');await cap.evaluate(e=>e.remove());
   const topGap=await page.evaluate(()=>document.querySelector('.postcard').getBoundingClientRect().top-document.querySelector('.masthead').getBoundingClientRect().bottom);
   assert(topGap>=0 && topGap<=10,'Separación entre cabecera y paisaje: '+topGap);
   const cdp=kind==='chromium'?await ctx.newCDPSession(page):null;
@@ -411,7 +464,7 @@ async function checkPhone(){
   await page.locator('.leaf-window').waitFor({state:'detached'});
   await page.emulateMedia({reducedMotion:'reduce'});
   if(cdp)await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.13});
-  await press(await pick('choice','A'));
+  await press(await pick('choice','A'));await tap('check-answer');
   await page.waitForFunction(()=>window.tones.includes(247));
   async function checkRows(){
     await overflow();
@@ -432,7 +485,7 @@ async function checkPhone(){
     for(const [name,ok] of Object.entries(box))assert(ok,'Encuadre del teléfono · '+name);
   }
   await checkRows();
-  await press(await pick('choice','C'));
+  await press(await pick('choice','C'));await tap('check-answer');
   await page.waitForFunction(()=>window.tones.includes(659));
   await checkRows();
   if(cdp){assert((await page.evaluate(()=>visualViewport.scale))>1.1);await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});}
@@ -472,7 +525,7 @@ try{
   await page.goto(url+'logica.html?v=1.2.0');await $('.start-body').waitFor();await tap('route');
   await tap('alternate');assert.equal(await $('#language').inputValue(),'cpp');
   assert.equal((await current()).xp,10);assert.match(await $('#feedback').innerText(),/comillas/);
-  await shot('nube-guardado');await press(await pick('choice','Nube'));await $('#feedback.correct').waitFor();
+  await shot('nube-guardado');await press(await pick('choice','Nube'));await tap('check-answer');await $('#feedback.correct').waitFor();
   await page.evaluate(k=>localStorage.removeItem(k),KEY);
   where='Partida nueva';
   await page.goto(url+'jugar.html');await $('.start-body').waitFor();await page.evaluate(()=>document.fonts.ready);
@@ -505,6 +558,7 @@ try{
     const s=state.sessions[state.key],item=s.items[s.at],q=lesson(s.id,state.lang,item.seed)[item.index];
     where=s.id+' · '+s.at+' · '+q.prompt;
     if(!s.at && s.preparation && guias[s.id])await playGuide(s.id);
+    await playExample();
     assert.equal(await $('#task-title').textContent(),q.prompt);
     if(!s.at)console.log('Jugando',s.id);
     await overflow();await solve(q,s,item);count++;
@@ -521,20 +575,20 @@ try{
   await tap('close');await tap('sandbox');await $('dialog textarea').fill('System.out.println(6 * 7);');
   assert.equal(await $('.console-out').innerText(),'42');await tap('close');
   await tap('practice');await $('#review-repeat').selectOption({label:'Tu primer programa'});
-  await tap('repeat');await playGuide('voz');await $('#task-title').waitFor();
-  await $('#language').selectOption('py');
+  await tap('repeat');await playGuide('voz');await playExample();await $('#task-title').waitFor();
+  await $('#language').selectOption('py');await playExample();
   const bookmark=(await current()).key;
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.6.1',cache=await caches.open('lumina-app-'+v);
+    const v='1.7.0',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);
     }));
     return {files:(await cache.keys()).length,games};
   });
-  assert.equal(cached.files,40);assert.deepEqual(cached.games,[true,true]);
+  assert.equal(cached.files,41);assert.deepEqual(cached.games,[true,true]);
   where='sin conexión';
   const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed;
   if(kind==='chromium')await ctx.setOffline(true);

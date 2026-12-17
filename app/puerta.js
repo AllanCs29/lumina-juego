@@ -1,6 +1,6 @@
-import {action,btn,el,primary} from './ui.js?v=1.6.1';
-import {doorTrial,doorValues,evaluateDoor} from './pruebas.js?v=1.6.1';
-import {animateDoor} from './art.js?v=1.6.1';
+import {action,btn,el,primary} from './ui.js?v=1.7.0';
+import {doorTrial,doorValues,evaluateDoor} from './pruebas.js?v=1.7.0';
+import {animateDoor} from './art.js?v=1.7.0';
 
 function report(q,d,corrected){
   const table=el('table','trial-table');
@@ -84,7 +84,7 @@ export function doorExercise({q,d,body,foot,heading,title,click,refresh,judge}){
       numbers.append(button);
     }
     body.append(numbers);
-    const next=primary('Predecir las rutas',()=>stage(1),'start-trial');
+    const next=primary(['Elige dos cantidades','Elige una cantidad más','Predecir las rutas'][d.picks.length],()=>stage(1),'start-trial');
     next.disabled=d.picks.length!==2;foot.append(next);
   }else if(d.phase===1||d.phase===2){
     const i=d.phase-1,n=d.picks[i];
@@ -94,7 +94,7 @@ export function doorExercise({q,d,body,foot,heading,title,click,refresh,judge}){
       predictions[i]=value;
       click('piece');refresh();
     }));
-    const next=primary(i?'Probar rutas':'Siguiente',()=>{
+    const next=primary(!predictions[i]?'Elige una rama':i?'Probar rutas':'Siguiente',()=>{
       if(!i){stage(2);return;}
       const result=evaluateDoor(q,d);
       d.phase=3;
@@ -110,7 +110,7 @@ export function doorExercise({q,d,body,foot,heading,title,click,refresh,judge}){
       title.textContent='La puerta ya funciona';
       body.append(canvas);
     }else if(repairing){
-      prompt('Repara la condición','Elige un signo para que abra con '+q.limit+' o más. El signo == significa «igual a», > significa «mayor que» y >= incluye la igualdad.');
+      prompt('Repara la condición','Elige el signo que permita abrir la puerta con '+q.limit+' fichas o más. Comprueba la nueva regla con cinco cantidades.');
     }else{
       if(d.result?.step==='predict'){
         prompt('Revisa tu predicción','Compara lo que elegiste con lo que hace la máquina al usar fichas > '+q.limit+'.');
@@ -133,11 +133,12 @@ export function doorExercise({q,d,body,foot,heading,title,click,refresh,judge}){
       const signs=el('div','trial-values');
       for(const sign of ['==','>','>=']){
         const option=btn(sign,'token',()=>{d.choice=sign;d.result=null;click('piece');refresh();});
+        option.append(el('small','',{'==':'igual a','>':'más de','>=':'al menos'}[sign]));
         option.dataset.sign=sign;
         option.setAttribute('aria-pressed',String(d.choice===sign));signs.append(option);
       }
       body.append(rule,signs);
-      const test=action('Probar con cinco cantidades','primary','play',judge,'test-door');
+      const test=action(d.choice?'Probar con cinco cantidades':'Elige un signo','primary','play',judge,'test-door');
       test.disabled=!d.choice;foot.append(test);
     }
   }

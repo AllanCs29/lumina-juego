@@ -1,7 +1,7 @@
-import {show,run,languages,signature} from './engine.js?v=1.6.1';
-import {portrait,reducedMotion} from './art.js?v=1.6.1';
-import {describeInput,display} from './play.js?v=1.6.1';
-import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.6.1';
+import {show,run,languages,signature} from './engine.js?v=1.7.0';
+import {portrait,reducedMotion} from './art.js?v=1.7.0';
+import {describeInput,display} from './play.js?v=1.7.0';
+import {pages,queueFit,fitScreen} from '../cuaderno/encuadre.mjs?v=1.7.0';
 export function el(tag,cls='',text){
   const n=document.createElement(tag);if(cls)n.className=cls;
   if(text!==undefined)n.textContent=text;
@@ -196,15 +196,16 @@ export function explainProgram(source,lang,cases=[[{},[]]],fn=false,index=0){
   }
   player.go(0);
 }
-export function codeTools(input,lang){
+export function codeTools(input,lang,messageOnly=false){
   const line=el('div','key-row');
   const insert=(text)=>{
     input.focus();
     input.setRangeText(text,input.selectionStart,input.selectionEnd,'end');
     input.dispatchEvent(new Event('input',{bubbles:true}));
   };
-  const keys=lang==='pseudo'?[['MOSTRAR','MOSTRAR '],['""','""'],['↵','\n'],['>=','>='],['+','+']]:[['⇥','  '],['↵','\n'],['""','""'],['( )','()'],['[ ]','[]'],[lang==='py'?':':';',lang==='py'?':':';'],['=','=']];
+  const keys=messageOnly?[['MOSTRAR','MOSTRAR '],['Añadir comillas','""']]:lang==='pseudo'?[['MOSTRAR','MOSTRAR '],['""','""'],['↵','\n'],['>=','>='],['+','+']]:[['⇥','  '],['↵','\n'],['""','""'],['( )','()'],['[ ]','[]'],[lang==='py'?':':';',lang==='py'?':':';'],['=','=']];
   if(lang==='pseudo')line.classList.add('pseudo-keys');
+  if(messageOnly)line.classList.add('message-keys');
   for(const [text,value] of keys){
     const key=btn(text,'key',()=>{
       if(value==='\n'){

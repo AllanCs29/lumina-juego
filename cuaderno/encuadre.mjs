@@ -117,21 +117,22 @@ export function fitScreen(target) {
   const viewport = window.visualViewport;
   const active = document.activeElement;
   const writing = active?.matches('textarea:not([readonly]), input:not([type="checkbox"]):not([type="file"]):not([type="range"])');
-  // Pinch zoom changes the visual viewport alone. Keep fitting the layout on
-  // every answer. Only the software keyboard needs a shorter page.
-  const height = Math.round(viewport ? viewport.height * viewport.scale : window.innerHeight);
-  const installedPhone = writing && root.hasAttribute('data-installed') && matchMedia('(max-width: 540px) and (orientation: portrait)').matches
-    && Math.abs(window.screen.width-window.innerWidth)<2;
-  const fullHeight = installedPhone ? window.screen.height : window.innerHeight;
-  const keyboard = Boolean(writing && (fullHeight - height > 90 || height < 480));
-  root.toggleAttribute('data-keyboard', keyboard);
-  if (keyboard) {
-    root.style.setProperty('--view-height', height + 'px');
-    root.style.setProperty('--view-top', Math.max(0,viewport?.offsetTop || 0) + 'px');
-  } else {
-    root.style.removeProperty('--view-height');
-    root.style.removeProperty('--view-top');
-  }
+  // On iOS a standalone window can report the large viewport even when
+  // the visible area is shorter. Never add the status bar to this height.
+  const phone = window.innerWidth<=540;
+  const installed = phone && root.hasAttribute('data-installed')
+    && Math.abs(window.screen.width-window.innerWidth)<2 && window.screen.height>0;
+  const ceiling = installed ? window.screen.height : window.innerHeight;
+  // Normalize pinch zoom without treating zoom itself as a keyboard.
+  const visual = viewport?.height>0 ? Math.round(viewport.height*(viewport.scale||1)) : window.innerHeight;
+  const height = Math.min(visual,window.innerHeight,ceiling);
+  const keyboard = Boolean(writing && (ceiling-height>90 || height<=480));
+  root.toggleAttribute('data-keyboard',keyboard);
+  if((phone || keyboard) && height>0){
+    root.style.setProperty('--view-height',height+'px');
+  }else root.style.removeProperty('--view-height');
+  if(keyboard)root.style.setProperty('--view-top',Math.max(0,viewport?.offsetTop || 0)+'px');
+  else root.style.removeProperty('--view-top');
   const sheet = [...document.querySelectorAll('dialog[open]')].at(-1);
   fit(sheet || app.querySelector('.screen'), target || active);
 }
@@ -144,6 +145,8 @@ window.visualViewport?.addEventListener('resize', queueFit);
 window.visualViewport?.addEventListener('scroll', queueFit);
 window.addEventListener('resize', queueFit);
 window.addEventListener('pageshow', queueFit);
+window.addEventListener('orientationchange', queueFit);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueFit();});
 for (const event of ['focusin','focusout','toggle','load','input']) document.addEventListener(event, queueFit, true);
 document.fonts?.ready.then(queueFit);
 document.fonts?.addEventListener?.('loadingdone', queueFit);

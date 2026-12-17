@@ -1,18 +1,18 @@
-import {turnPage,el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.6.1';
-import {lessonScreen} from './lesson.js?v=1.6.1';
-import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.6.1';
-import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.6.1';
-import {languages,run,show,completeSource,printLine} from './engine.js?v=1.6.1';
-import {exportProject,report,csvExample,download} from './projects.js?v=1.6.1';
-import {animate,landscape,setLandscape,reducedMotion,worldTheme,jewel,mountainWindow} from './art.js?v=1.6.1';
-import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.6.1';
-import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.6.1';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.6.1';
-import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.6.1';
+import {turnPage,el,btn,action,primary,picker,avatar,icon,modal,inputBox,codeTools,explainProgram,highlight} from './ui.js?v=1.7.0';
+import {lessonScreen} from './lesson.js?v=1.7.0';
+import {byId,units,sections,nextUnit,unlocked,projects,lesson,languageLabel} from './route.js?v=1.7.0';
+import {KEY,restore,save,active,start,streak,display} from './play.js?v=1.7.0';
+import {languages,run,show,completeSource,printLine} from './engine.js?v=1.7.0';
+import {exportProject,report,csvExample,download} from './projects.js?v=1.7.0';
+import {animate,landscape,setLandscape,reducedMotion,worldTheme,jewel,mountainWindow} from './art.js?v=1.7.0';
+import {bridgeScreen,beaconScreen,bookKey} from '../cuaderno/cuaderno.mjs?v=1.7.0';
+import {restore as restoreBook,period,names} from '../cuaderno/logica.mjs?v=1.7.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.7.0';
+import {playSound as click,setSoundEnabled,unlockSound} from './sound.js?v=1.7.0';
 
-import {guias} from './guias.js?v=1.6.1';
-import {dailyGoal,dayKey,dueReview,leaveReview} from './repaso.js?v=1.6.1';
-import {taller} from './taller.js?v=1.6.1';
+import {guias} from './guias.js?v=1.7.0';
+import {dailyGoal,dayKey,dueReview,leaveReview} from './repaso.js?v=1.7.0';
+import {taller} from './taller.js?v=1.7.0';
 
 const app=document.getElementById('app');
 let storage;try{storage=localStorage;}catch{}

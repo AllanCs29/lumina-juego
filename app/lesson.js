@@ -1,11 +1,12 @@
-import {doorExercise} from './puerta.js?v=1.6.1';
-import {doorValues} from './pruebas.js?v=1.6.1';
-import {languages,printLine} from './engine.js?v=1.6.1';
-import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.6.1';
-import {orders,trailResult} from './foundations.js?v=1.6.1';
-import {jewel,animate,animateTrail,worldTheme} from './art.js?v=1.6.1';
-import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.6.1';
-import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.6.1';
+import {exampleFor,runExample} from './ejemplos.js?v=1.7.0';
+import {doorExercise} from './puerta.js?v=1.7.0';
+import {doorValues} from './pruebas.js?v=1.7.0';
+import {languages,printLine} from './engine.js?v=1.7.0';
+import {turnPage,el,btn,modal,action,primary,progress,avatar,highlight,inputBox,flowLabel,codeTools,playback,explainProgram,functionHeader,icon} from './ui.js?v=1.7.0';
+import {orders,trailResult} from './foundations.js?v=1.7.0';
+import {jewel,animate,animateTrail,worldTheme} from './art.js?v=1.7.0';
+import {active,advance,display,describeInput,isIncrement,moves,pathFor,searchState,program,resultAt,shuffle,submit} from './play.js?v=1.7.0';
+import {fitScreen,pages} from '../cuaderno/encuadre.mjs?v=1.7.0';
 
 function world(stage,unit,q,d){
   const face=d.result?(d.result.ok?'ok':'miss'):'idle';
@@ -233,11 +234,21 @@ function dragPiece(chip,container,onMove){
 export function lessonScreen(app,state,{render,persist,changeLang,click,basis,review}){
   const {s,d,q,unit,item}=active(state);
   const locked=!!d.result?.ok;
+  const demo=exampleFor(s.id,item.index,q.lang);
+  const untouched=!d.result && !d.attempts && !d.choice && !d.pending && !d.picks.length && (!item.again||s.single);
+  if(demo&&!locked&&(d.walk>=0 || (d.walk===undefined && untouched))){
+    return teach(app,demo,q,d,{click,persist,render});
+  }
   const section=el('section','screen lesson-page');
   section.dataset.kind=q.kind;
   section.classList.toggle('solved',locked);
   const bar=progress(item.again?'Repaso':taskLabel(q,unit),s.at+1,s.items.length,s.at+Number(locked));
-  if(!locked&&d.attempts<2)bar.append(action('Repasar','text-button','book',review,'review-base'));
+  if(!locked&&d.attempts<2){
+    if(demo)bar.append(action('Ejemplo','text-button','book',()=>{
+      d.walk=0;d.revisiting=true;click();refresh();
+    },'revisit-example'));
+    else bar.append(action('Repasar','text-button','book',review,'review-base'));
+  }
   section.append(bar);
   const body=pages(section,'lesson-body'),top=el('div','lesson-heading');
   const title=el('h1','',q.prompt);title.id='task-title';
@@ -264,9 +275,24 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
     }
     judge();
   }
+  // A selection is a draft. Only a deliberate check executes it or counts a miss.
+  const actsOnScene=q.kind==='visual'&&['event','increment','content'].includes(q.preview);
+  const selectable=q.kind==='trail'?q.mode==='guess':!!q.choices&&!actsOnScene;
+  const picked=d.pending??d.choice;
+  function selectAnswer(value){
+    if(!selectable)return choose(value);
+    if(locked)return;
+    d.pending=value;d.choice='';d.result=null;click('piece');refresh();
+  }
+  function optionState(button,value){
+    const selected=picked===value;
+    button.disabled=locked;button.dataset.choice=value;
+    button.setAttribute('aria-pressed',String(selected));
+    if(selected)button.classList.add(locked?'right':d.result?'wrong':'selected');
+  }
   const context=q.cases?.[d.result?.caseAt||0]?.[0]||q.input||{};
   const input=describeInput(context,q.lang);
-  if(input)body.append(el('div','input-line','Entrada · '+input));
+  if(input)body.append(el('div','input-line',q.box&&q.input?.nombre?'La persona escribe «'+q.input.nombre+'»':'Entrada · '+input));
   const foot=el('div','lesson-footer');
   if(q.kind==='probe'){
     launch=doorExercise({q,d,body,foot,heading:top,title,click,refresh,judge});
@@ -304,9 +330,8 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
     if(q.kind==='trail'){
       const options=q.mode==='guess'?['A','B','C']:orders.slice(0,2);
       for(const choice of options){
-        const opt=btn(choice,'option',()=>choose(choice));
-        opt.dataset.choice=choice;opt.disabled=locked;opt.setAttribute('aria-pressed',String(choice===d.choice));
-        if(d.choice===choice)opt.classList.add(locked?'right':'wrong');
+        const opt=btn(choice,'option',()=>selectAnswer(choice));
+        optionState(opt,choice);
         bank.append(opt);
       }
     }else{
@@ -371,7 +396,10 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
     editor.disabled=locked;editor.id='source';editor.placeholder=q.fn?'Escribe aquí el cuerpo de la función…':'Escribe aquí…';
     if(q.fn)box.append(el('div','signature',functionHeader(q)));
     box.append(editor);if(q.fn&&q.lang!=='py')box.append(el('div','signature','}'));
-    if(!locked)box.append(codeTools(editor,q.lang));
+    if(!locked){
+      if(unit.id==='mensajes')editor.placeholder='Tu instrucción completa';
+      box.append(codeTools(editor,q.lang,unit.id==='mensajes'));
+    }
     if(q.kind==='webcode')working.append(webPreview(q,d,refresh,judge));
     else{update();working.append(side);}
     working.append(box);
@@ -401,7 +429,7 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
       if(locked)return;
       if(from!==null)d.picks.splice(from,1);
       d.picks.splice(to,0,word);edit();
-      if(d.picks.length===q.words.length)judge();else{click(q.trail?'step':'piece');refresh();}
+      if(q.trail&&d.picks.length===q.words.length)judge();else{click(q.trail?'step':'piece');refresh();}
     }
     d.picks.forEach((word,i)=>{
       const b=btn(q.flow?'':word,'placed',()=>{d.picks.splice(i,1);edit();refresh();});
@@ -415,7 +443,7 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
     });
     if(q.trail){
       for(let i=d.picks.length;i<q.words.length;i++)zone.append(el('span','slot-empty','Paso '+(i+1)));
-    }else if(d.picks.length<q.words.length)zone.append(el('span','slot-empty',q.flow?'＋ Añadir paso':'…'));
+    }else if(d.picks.length<q.words.length)zone.append(el('span','slot-empty','Paso '+(d.picks.length+1)+' de '+q.words.length));
     if(q.flow){
       if(q.loopFlow&&locked){
         zone.classList.add('loop-complete');
@@ -433,9 +461,16 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
     }
     if(!locked&&d.picks.length)more.append(action('Deshacer','text-button','undo',()=>{d.picks.pop();edit();refresh();},'undo'));
     working.append(zone,bank);
+    if(!q.trail&&!locked){
+      const complete=d.picks.length===q.words.length;
+      const label=d.result?'Toca una pieza para quitarla':complete?'Comprobar orden':'Toca las piezas en orden';
+      const check=action(label,'primary',complete?'check':'idea',judge,'check-order');
+      check.disabled=!complete||!!d.result;
+      foot.append(check);
+    }
   }else{
     const stage=el('div','scene-wrap');
-    if(q.kind==='visual')working.append(webPreview(q,d,refresh,judge));
+    if(q.kind==='visual')working.append(webPreview(q,selectable?{...d,choice:picked}:d,refresh,judge));
     else if(q.kind==='choose'){
       if(q.diamond){const shapes=el('div','flow-strip');shapes.append(flowLabel(q.code,'diamond'),el('b','flow-down','Sí ↓'));working.append(shapes);}
       else if(q.table){
@@ -446,28 +481,40 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
       launch=world(stage,unit,q,d);working.append(stage);
     }else{
       const line=el('div','live-panel');line.append(avatar(locked?'ok':'idle'));
-      const r=d.choice?resultAt(q,d,d.result?.caseAt||0):null;
+      const hidePrediction=q.kind==='predict'&&!d.result?.ok&&d.attempts<2;
+      const r=d.choice&&!hidePrediction?resultAt(q,d,d.result?.caseAt||0):null;
       const returns=q.fn||q.code?.includes('return ');
       line.append(el('div','live-result',r&&!r.error?(returns?'Devuelve · ':'En pantalla · ')+display(r.value,q.lang):returns?'¿Qué valor devuelve?':'¿Qué resultado dará?'));working.append(line);
     }
     if(q.kind!=='choose'){
       const source=el('div','code-panel');
       if(q.fn)source.append(el('div','signature',functionHeader(q)));
-      source.append(highlight(program(q,d)));
+      source.append(highlight(program(q,d.pending===undefined?d:{...d,choice:picked})));
       if(q.fn&&q.lang!=='py')source.append(el('div','signature','}'));
       working.append(source);
     }
     const bank=el('div','word-bank answers');
+    bank.setAttribute('role','group');
+    bank.setAttribute('aria-label',q.kind==='piece'?'Elige qué poner en el espacio':q.prompt);
     for(const answer of shuffle(q.choices,unit.id+item.index+item.seed)){
-      const opt=btn(answer,q.kind==='piece'||q.kind==='visual'?'tile':'option',()=>choose(answer));
-      opt.dataset.choice=answer;opt.disabled=locked;opt.setAttribute('aria-pressed',String(d.choice===answer));
-      if(d.choice===answer)opt.classList.add(locked?'right':d.result?'wrong':'selected');
+      const opt=btn(answer,q.kind==='piece'||q.kind==='visual'?'tile':'option',()=>selectAnswer(answer));
+      optionState(opt,answer);
       bank.append(opt);
     }
     working.append(bank);
     if(q.kind==='visual'&&['event','increment','content'].includes(q.preview)&&d.choice&&!d.result){
       working.append(el('p','test-control','Ahora toca «Sumar» en la tarjeta para probar tu elección.'));
     }
+  }
+  if(selectable&&!locked){
+    const ready=d.pending!==undefined;
+    const instruction=d.result?'Elige otra opción':q.kind==='piece'||q.kind==='visual'?'Elige la pieza que falta':q.mode==='guess'?'Elige una casilla':'Elige una respuesta';
+    const check=action(ready?'Comprobar':instruction,'primary',ready?'check':'idea',()=>{
+      const answer=d.pending;
+      delete d.pending;choose(answer);
+    },'check-answer');
+    check.disabled=!ready;
+    foot.append(check);
   }
   if(unit.id==='voz'&&item.index===0&&!d.choice){
     const tip=el('div','first-guide');
@@ -505,4 +552,50 @@ export function lessonScreen(app,state,{render,persist,changeLang,click,basis,re
   if(foot.children.length)section.append(foot);
   app.append(section);
   return launch();
+}
+
+function teach(app,example,q,d,{click,persist,render}){
+  const {steps}=example,n=d.walk||0;
+  const ran=n>0,last=n===steps.length;
+  const current=steps[Math.max(0,n-1)];
+  const result=ran?runExample(current,q.lang):null;
+  const section=el('section','screen mini-lesson');
+  const body=pages(section);
+  const head=el('div','lesson-heading');
+  head.append(el('p','eyebrow','Antes del reto · '+(q.lang==='pseudo'?'Pseudocódigo':languages[q.lang])),
+    el('h1','',example.title),el('p','lead',example.goal));
+  body.append(head);
+  let start=()=>()=>{};
+  const code=el('div','code-panel');
+  code.append(highlight(current.source));
+  if(current.box || current.fn){
+    const strip=el('div','walk-values');
+    const key=current.box||'x';
+    const value=(ran?result.vars[key]:current.fn?current.input[key]:undefined)??'Vacía';
+    for(const [label,val] of [[current.fn?'Entrada · x':'Caja · '+key,value],[current.fn?'Devuelve':'Pantalla',ran?(current.fn?result.value:result.out.join(' · ')||'Sin mensaje'):'…']]){
+      const cell=el('div');
+      cell.append(el('small','',label),el('b','',String(val)));strip.append(cell);
+    }
+    strip.setAttribute('role','status');
+    body.append(code,strip);
+  }else{
+    const picture=el('div','scene-wrap');
+    const canvas=el('canvas','scene'),speech=el('output','speech',ran?result.out.join(' · '):'…');
+    picture.append(canvas,speech);body.append(picture,code);
+    start=()=>animate(canvas,0,ran?'ok':'idle');
+  }
+  const info=el('div','walk-explain');
+  info.setAttribute('role','status');
+  info.append(el('strong','',ran?'Qué pasó':'Cómo se lee'),el('p','',ran?current.why:example.note));
+  body.append(info);
+  const foot=el('div','lesson-footer');
+  if(!last){
+    foot.append(action(steps[n].button,'primary','play',()=>{d.walk=n+1;click('step');persist();render(false);},'run-example'));
+  }else{
+    foot.classList.add('paired');
+    foot.append(action('Repetir','secondary','undo',()=>{d.walk=0;click();persist();render(false);},'reset-example'),
+      primary(d.revisiting?'Volver al reto':example.cta,()=>{d.walk=-1;delete d.revisiting;click();persist();turnPage(render);},'try-exercise'));
+  }
+  section.append(foot);app.append(section);
+  return start();
 }
