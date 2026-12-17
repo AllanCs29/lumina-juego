@@ -278,7 +278,12 @@ async function playGuide(id,exerciseReview=false){
   assert(await action('guide-question').isDisabled());
   assert.match(await action('guide-question').innerText(),/Falta probar/);
   await tap('sample-1');await overflow();
-  if(id==='calculos')assert.equal(await $('.workbench .speech').innerText(),'5');
+  if(id==='calculos'){
+    // WebKit adds a trailing break to innerText for a block in a flex container.
+    const result=$('.workbench .speech .output-line');
+    assert.deepEqual(await result.allTextContents(),['5']);
+    assert(await result.isVisible());
+  }
   if(id==='voz'){
     const lines=$('.workbench .speech .output-line');
     assert.deepEqual(await lines.allTextContents(),['Hola','Milo']);
