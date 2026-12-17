@@ -1,8 +1,8 @@
-import {dailyGoal,dayKey,leaveReview,scheduleReview,rememberPlace} from './repaso.js?v=1.6.0';
-import {doorPlan,evaluateDoor} from './pruebas.js?v=1.6.0';
-import {trailResult} from './foundations.js?v=1.6.0';
-import {run,show} from './engine.js?v=1.6.0';
-import {byId,lesson,matrix} from './route.js?v=1.6.0';
+import {dailyGoal,dayKey,leaveReview,scheduleReview,rememberPlace} from './repaso.js?v=1.6.1';
+import {doorPlan,evaluateDoor} from './pruebas.js?v=1.6.1';
+import {trailResult} from './foundations.js?v=1.6.1';
+import {run,show} from './engine.js?v=1.6.1';
+import {byId,lesson,matrix} from './route.js?v=1.6.1';
 
 export const KEY='lumina.aprende.1';
 export {dayKey};

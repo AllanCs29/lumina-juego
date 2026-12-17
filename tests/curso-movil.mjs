@@ -279,7 +279,12 @@ async function playGuide(id,exerciseReview=false){
   assert.match(await action('guide-question').innerText(),/Falta probar/);
   await tap('sample-1');await overflow();
   if(id==='calculos')assert.equal(await $('.workbench .speech').innerText(),'5');
-  if(id==='voz')assert.equal(await $('.workbench .speech').innerText(),'Hola\nMilo');
+  if(id==='voz'){
+    const lines=$('.workbench .speech .output-line');
+    assert.deepEqual(await lines.allTextContents(),['Hola','Milo']);
+    const top=await lines.first().boundingBox(),bottom=await lines.last().boundingBox();
+    assert(top.height>0 && bottom.height>0 && bottom.y>=top.y+top.height-1,'Milo debe mostrar dos líneas diferentes.');
+  }
   if(id==='pasos')await shot('antes-de-programar');
   await tap('guide-question');
   if(exerciseReview){
@@ -517,7 +522,7 @@ try{
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const cached=await page.evaluate(async()=>{
     await navigator.serviceWorker.ready;
-    const v='1.6.0',cache=await caches.open('lumina-app-'+v);
+    const v='1.6.1',cache=await caches.open('lumina-app-'+v);
     const games=await Promise.all(['index.html','cuaderno/index.html'].map(async name=>{
       const r=await cache.match(new URL(name+'?v='+v,document.baseURI).href);
       return (await r.text()).includes('app/main.js?v='+v);

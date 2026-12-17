@@ -1,9 +1,9 @@
-import {guias} from './guias.js?v=1.6.0';
-import {byId} from './route.js?v=1.6.0';
-import {action,btn,el,icon,primary,progress,turnPage} from './ui.js?v=1.6.0';
-import {pages,fitScreen} from '../cuaderno/encuadre.mjs?v=1.6.0';
-import {animateChest} from './art.js?v=1.6.0';
-import {demonstration} from './demos.js?v=1.6.0';
+import {guias} from './guias.js?v=1.6.1';
+import {byId} from './route.js?v=1.6.1';
+import {action,btn,el,icon,primary,progress,turnPage} from './ui.js?v=1.6.1';
+import {pages,fitScreen} from '../cuaderno/encuadre.mjs?v=1.6.1';
+import {animateChest} from './art.js?v=1.6.1';
+import {demonstration} from './demos.js?v=1.6.1';
 
 export function taller(app,id,draft,{persist,click,finish,back}){
   const guide=guias[id], unit=byId(id);

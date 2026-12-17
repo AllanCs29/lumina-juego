@@ -641,7 +641,8 @@ html:has(dialog[open]){background:#75666a}
 .workbench-result code{color:var(--pine);font:.92em/1.4 var(--mono);overflow-wrap:anywhere}
 .workbench-result.stopped{border-color:#b8573d87;background:#ffe1bf99}
 .workbench-result.stopped code{color:#882d1e}
-.guide-demo .speech{white-space:pre-line}
+.guide-demo .speech{flex-direction:column}
+.guide-demo .output-line{display:block}
 .guide-demo:not(.scene-wrap){padding:var(--pad);border-radius:9px;background:#fffbef9c;border:1px solid var(--line)}
 .guide-demo .scene,.door-scene,.chest-demo{max-height:min(19dvh,var(--scene-height))}
 .door-scene{border-radius:8px}

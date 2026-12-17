@@ -1,7 +1,7 @@
-import {animate,animateDoor,animateTrail} from './art.js?v=1.6.0';
-import {orders,trailResult} from './foundations.js?v=1.6.0';
-import {el,icon} from './ui.js?v=1.6.0';
-import {run} from './engine.js?v=1.6.0';
+import {animate,animateDoor,animateTrail} from './art.js?v=1.6.1';
+import {orders,trailResult} from './foundations.js?v=1.6.1';
+import {el,icon} from './ui.js?v=1.6.1';
+import {run} from './engine.js?v=1.6.1';
 
 function trail(container,sample){
   const board=el('canvas','scene');
@@ -20,7 +20,8 @@ function message(container,id,example){
   if(example){
     const program=id==='voz'?example[1].split(' → ').join('\n').replace(/[«»]/g,'"'):example[1];
     const {out}=run(program,'pseudo');
-    speech.textContent=out.join('\n');
+    // Keep one visible line per instruction across WebKit and Chromium.
+    speech.replaceChildren(...out.map(value=>el('span','output-line',value)));
   }
   return ()=>animate(canvas,0,example?'ok':'idle');
 }

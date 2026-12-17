@@ -1,6 +1,6 @@
-import {action,btn,el,primary} from './ui.js?v=1.6.0';
-import {doorTrial,doorValues,evaluateDoor} from './pruebas.js?v=1.6.0';
-import {animateDoor} from './art.js?v=1.6.0';
+import {action,btn,el,primary} from './ui.js?v=1.6.1';
+import {doorTrial,doorValues,evaluateDoor} from './pruebas.js?v=1.6.1';
+import {animateDoor} from './art.js?v=1.6.1';
 
 function report(q,d,corrected){
   const table=el('table','trial-table');
